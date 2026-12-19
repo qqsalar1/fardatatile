@@ -1,1 +1,1 @@
-{"name": "فردا تعطیله؟", "short_name": "فردا تعطیله", "lang": "fa", "dir": "rtl", "start_url": "/fardatatile/", "display": "standalone", "background_color": "#f6f7f9", "theme_color": "#1f4fd6", "icons": [{"src": "/fardatatile/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}
+{"name": "فردا تعطیله؟", "short_name": "فردا تعطیله", "lang": "fa", "dir": "rtl", "start_url": "/", "display": "standalone", "background_color": "#f6f7f9", "theme_color": "#1f4fd6", "icons": [{"src": "/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}
