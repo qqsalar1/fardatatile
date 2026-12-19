@@ -42,6 +42,7 @@ document.addEventListener('click',function(e){
  var lb=e.target.closest('.linkbtn');if(lb){if(lb.getAttribute('data-act')==='del'){setMy(null);renderMy()}else{var gi2=document.getElementById('q');if(gi2){gi2.focus();gi2.scrollIntoView({block:'center'})}}return}
  var sb=e.target.closest('.sharebtn');if(sb){var text=sb.getAttribute('data-text'),url=sb.getAttribute('data-url'),img=sb.getAttribute('data-img');
   function fallback(){if(navigator.clipboard){navigator.clipboard.writeText(text+'\n'+url).then(function(){toast('متن و لینک کپی شد')},function(){prompt('کپی کن:',text+' '+url)})}else{prompt('کپی کن:',text+' '+url)}}
+  if(window.FTApp&&FTApp.share){FTApp.share(text,url,img);return}
   if(!navigator.share){fallback();return}
   var base={title:'فردا تعطیله؟',text:text,url:url};
   fetch(img).then(function(r){return r.blob()}).then(function(b){var f=new File([b],'fardatatile.png',{type:'image/png'});var d={text:text+'\n'+url,files:[f]};
@@ -58,4 +59,19 @@ if(vi){var pi=+vi.getAttribute('data-p'),vitems=null,vP=null;
  vi.addEventListener('focus',loadV,{once:true});bindSearch(vi,document.getElementById('vr'),loadV)}
 var now=Date.now();document.querySelectorAll('time.ago').forEach(function(t){var d=Date.parse(t.getAttribute('datetime'));if(!d)return;var m=Math.round((now-d)/60000),fa=function(n){return String(n).replace(/\d/g,function(x){return '۰۱۲۳۴۵۶۷۸۹'[x]})};
  var txt=m<1?'همین الان':m<60?fa(m)+' دقیقه پیش':m<1440?fa(Math.round(m/60))+' ساعت پیش':fa(Math.round(m/1440))+' روز پیش';t.textContent=' ('+txt+')'});
+
+// ---- app mode (Android app) ----
+if(/FardaTatileApp/.test(navigator.userAgent)){
+ var ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',exam:'<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
+ var tabs=[['home','خانه',ROOT],['find','جست‌وجو',ROOT+'#jostoju'],['exam','امتحانات',ROOT+'emtehanat/'],['info','روش کار',ROOT+'ravesh/']];
+ var path=decodeURIComponent(location.pathname),act=path.indexOf('/emtehanat/')===0?'exam':path.indexOf('/ravesh/')===0?'info':(location.hash==='#jostoju'?'find':'home');
+ var nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','منوی اصلی');
+ nav.innerHTML=tabs.map(function(t){return '<a href="'+t[2]+'" data-tab="'+t[0]+'"'+(t[0]===act?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[t[0]]+'</svg><span>'+t[1]+'</span></a>'}).join('');
+ document.body.appendChild(nav);
+ function focusFind(){var q=document.getElementById('q');if(q){q.scrollIntoView({block:'center'});setTimeout(function(){q.focus()},250);return true}return false}
+ nav.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var t=a.getAttribute('data-tab');
+  if(t==='find'&&focusFind()){e.preventDefault();nav.querySelectorAll('a').forEach(function(x){x.classList.toggle('on',x===a)})}
+  else if(t==='home'&&(path===ROOT||path===ROOT+'index.html')){e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}});
+ if(location.hash==='#jostoju')setTimeout(focusFind,300);
+}
 })();
