@@ -62,7 +62,11 @@ table.list tr:last-child td{border-bottom:0}
 footer{margin:48px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 footer a{color:var(--mute);text-decoration:underline}
 .vsearch input{font-size:15px;padding:10px 14px}
-.chip.unknown{background:#fff4e0;color:#9a5b00}
+
 .srcl{font-size:11px;color:var(--mute);margin-inline-start:6px}
 .pub{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
 html:not(.js) .search,html:not(.js) .jsonly{display:none}
+.stat.unknown{border-top:4px solid var(--remote)}.stat.unknown .val{color:var(--remote);font-size:18px}
+.chip.unknown{background:var(--none-bg);color:var(--remote);outline:1px dashed var(--remote)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
+@media (max-width:400px){table.list th,table.list td{padding:8px 6px}table.list{font-size:14px}.srcl{display:block;margin:0}header.top nav{gap:10px;font-size:13px}.logo{font-size:17px}}
