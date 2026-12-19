@@ -25,7 +25,7 @@ forDate = "tomorrow" in Asia/Tehran at run time, as Jalali YYYY-MM-DD. Before 06
 ## Publish
 1. Write the new status.js (same header comment; checkedAt = the real time this check ran, Tehran ISO e.g. 2026-12-19T14:30:00+03:30; keep updated = same value for the old Hark page; forDate = the TARGET day, a separate field — never put the target day into checkedAt).
 2. Validate: node -e "global.window={};require('<path>');console.log(window.FT_STATUS.entries.length)"
-3. Copy to /workspace/work/ft_status/status.js and call website_coding_agent action=edit, project_id above, project_name «فردا تعطیله», assets=[that file], prompt: "Replace status.js with the staged file. Change nothing else." Skip publishing if nothing changed since last run (compare entries ignoring `updated`) — but still publish once a day after 20:00 so «آخرین بررسی» stays fresh.
+3. Build the legacy v1 copy with `python3 ft/sitegen/legacy_status.py` (writes /workspace/work/ft_status/status.js; never copy the v2 status.js directly, the old page does not understand national/provinces scopes) and call website_coding_agent action=edit, project_id above, project_name «فردا تعطیله», assets=[that file], prompt: "Replace status.js with the staged file. Change nothing else." Skip publishing if nothing changed since last run (compare entries ignoring `updated`) — but still publish once a day after 20:00 so «آخرین بررسی» stays fresh.
 4. Silence rule for the scheduled run: post to the user only if a publish failed or a source is blocked; otherwise end without a message.
 
 ## Publish to the real site (GitHub Pages) — added 2026-12-19

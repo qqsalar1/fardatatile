@@ -88,10 +88,18 @@ def shot(pg, name, full=False):
 
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    _px = next((os.environ[k] for k in ('HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy', 'HTTP_PROXY', 'http_proxy') if os.environ.get(k)), '')
+    if LIVE: print('proxy:', 'yes' if _px else 'no', 'with auth' if _px and urllib.parse.urlparse(_px).username else '')
+    if LIVE and _px:   # sandboxes that reach the internet only through a proxy
+        _u = urllib.parse.urlparse(_px)
+        _pk = {'server': f'{_u.scheme}://{_u.hostname}:{_u.port}'}
+        if _u.username: _pk.update(username=urllib.parse.unquote(_u.username), password=urllib.parse.unquote(_u.password or ''))
+        br = p.chromium.launch(proxy=_pk)
+    else:
+        br = p.chromium.launch()
 
     def ctx_for(w=393, h=852, scheme='light', mobile=True, ua=None, perms=None):
-        kw = dict(viewport={'width': w, 'height': h}, color_scheme=scheme, locale='fa-IR', timezone_id='Asia/Tehran')
+        kw = dict(viewport={'width': w, 'height': h}, color_scheme=scheme, locale='fa-IR', timezone_id='Asia/Tehran', ignore_https_errors=bool(LIVE and _px))
         if mobile: kw.update(is_mobile=True, has_touch=True, device_scale_factor=2)
         if ua: kw['user_agent'] = ua
         c = br.new_context(**kw)

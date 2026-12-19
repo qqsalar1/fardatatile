@@ -22,7 +22,7 @@ python3 "$HERE/tests/check_site.py" "$REPO" --data "$FT_DATA"
 # 4. keep the generator source in the repo so the site is reproducible (not hand-edited HTML)
 G="$REPO/_generator"
 rm -rf "$G"; mkdir -p "$G/sitegen/static" "$G/sitegen/tests" "$G/ft_data" "$REPO/.github/workflows"
-cp "$HERE"/build.py "$HERE"/ftdata.py "$HERE"/make_icons.py "$HERE"/config.json "$HERE"/publish.sh "$HERE"/Vazirmatn-var.ttf "$G/sitegen/"
+cp "$HERE"/build.py "$HERE"/ftdata.py "$HERE"/legacy_status.py "$HERE"/make_icons.py "$HERE"/config.json "$HERE"/publish.sh "$HERE"/Vazirmatn-var.ttf "$G/sitegen/"
 cp "$HERE"/static/app.js "$HERE"/static/style.css "$HERE"/static/Vazirmatn.woff2 "$HERE"/static/favicon.svg "$HERE"/static/favicon.ico \
    "$HERE"/static/og.png "$HERE"/static/apple-touch-icon.png "$HERE"/static/icon-192.png "$HERE"/static/icon-512.png "$HERE"/static/icon-maskable-512.png "$G/sitegen/static/"
 cp "$HERE"/tests/*.py "$G/sitegen/tests/"
