@@ -70,3 +70,4 @@ html:not(.js) .search,html:not(.js) .jsonly{display:none}
 .chip.unknown{background:var(--none-bg);color:var(--remote);outline:1px dashed var(--remote)}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
 @media (max-width:400px){table.list th,table.list td{padding:8px 6px}table.list{font-size:14px}.srcl{display:block;margin:0}header.top nav{gap:10px;font-size:13px}.logo{font-size:17px}}
+.faq summary h3{display:inline;font-size:inherit;margin:0;font-weight:700}.intro{font-size:15px}
