@@ -1,74 +1,190 @@
+/* فردا تعطیله؟ — client script (no framework). Built pages work without it; this adds search, «شهر من», share,
+   live «… پیش» labels and the client-side freshness warning. Every fetch/dynamic script has an error state + retry. */
 (function(){
-var ROOT=document.documentElement.getAttribute('data-root')||'/';
-function norm(s){return (s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[\u200c\u064B-\u065F]/g,'').replace(/\s+/g,' ').trim()}
-var geo=null,geoP=null;
-function loadGeo(){if(geoP)return geoP;geoP=fetch(ROOT+'data/geo.json').then(function(r){return r.json()}).then(function(g){geo=g;
+'use strict';
+var D=document,H=D.documentElement,ROOT=H.getAttribute('data-root')||'/';
+var V={};try{V=JSON.parse(H.getAttribute('data-v')||'{}')||{}}catch(e){V={}}
+function ver(k){return V[k]?'?v='+encodeURIComponent(V[k]):''}
+function norm(s){return String(s||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[\u200c\u064B-\u065F]/g,'').replace(/\s+/g,' ').trim()}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function safeUrl(u){u=String(u||'');return (/^https?:\/\//i.test(u)||(u.charAt(0)==='/'&&u.charAt(1)!=='/'))?u:'#'}
+function faNum(n){return String(n).replace(/\d/g,function(x){return '۰۱۲۳۴۵۶۷۸۹'[x]})}
+function noop(){}
+function getJSON(url){return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+url);return r.json()})}
+
+/* ---------- data loaders (a failed load is forgotten so «تلاش دوباره» really retries) ---------- */
+var geoP=null,stP=null;
+function loadGeo(){if(geoP)return geoP;geoP=getJSON(ROOT+'data/geo.json'+ver('geo')).then(function(g){
+ if(!g||!g.p||!g.c||!g.b||!g.t)throw new Error('geo.json: bad format');
  g.items=[];g.p.forEach(function(p,pi){g.items.push({n:p[0],k:norm(p[0]),s:'استان',u:p[1],w:0,pi:pi})});
  g.c.forEach(function(c,ci){g.items.push({n:c[0],k:norm(c[0]),s:'شهرستان، استان '+g.p[c[1]][0],u:c[2],w:1,ci:ci})});
- g.t.forEach(function(t){var ci=g.b[t[1]][1],c=g.c[ci];g.items.push({n:t[0],k:norm(t[0]),s:'شهر، شهرستان '+c[0],u:c[2],w:2,ci:ci})});
- g.b.forEach(function(b){var c=g.c[b[1]];g.items.push({n:'بخش '+b[0],k:norm(b[0]),s:'شهرستان '+c[0],u:c[2],w:3,ci:b[1]})});
- return g});return geoP}
-function render(box,list,q){if(!q){box.classList.remove('show');box.innerHTML='';return}
- if(!list.length){box.innerHTML='<a href="javascript:void 0"><span>چیزی پیدا نشد</span><small>اسم استان، شهرستان، شهر یا بخش را بنویسید</small></a>';box.classList.add('show');return}
- box._list=list.slice(0,30);box.innerHTML=box._list.map(function(i,ix){return '<a href="'+i.u+'" data-ix="'+ix+'"><span>'+i.n+'</span><small>'+i.s+'</small></a>'}).join('');box.classList.add('show')}
-function rank(items,q){var a=[],b=[];items.forEach(function(i){if(i.k.indexOf(q)===0)a.push(i);else if(i.k.indexOf(q)>0)b.push(i)});
- function srt(x,y){return x.w-y.w||x.k.length-y.k.length}return a.sort(srt).concat(b.sort(srt))}
-function bindSearch(input,box,getItems){var t;input.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){var q=norm(input.value);if(q.length<2){render(box,[],'');return}
- Promise.resolve(getItems()).then(function(items){render(box,rank(items,q),q)})},120)});
- input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var a=box.querySelector('a[data-ix]');if(!a)return;if(box===document.getElementById('qr')&&document.getElementById('qcard')){a.click()}else{location.href=a.href}}});
- document.addEventListener('click',function(e){if(!box.contains(e.target)&&e.target!==input)box.classList.remove('show')})}
-var stP=null;function loadSt(){if(!stP)stP=fetch(ROOT+'data/st.json').then(function(r){return r.json()});return stP}
-function esc(x){return String(x||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function rowsHtml(st,cells){return cells.map(function(c,i){var s=c[2]!==''?st.src[c[2]]:null;return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+c[0]+'">'+esc(st.lab[c[0]])+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+(s?' <a class="srci" href="'+esc(s[1])+'" target="_blank" rel="nofollow noopener" title="منبع: '+esc(s[0])+'">منبع: '+esc(s[0])+'</a>':'')+'</div>'}).join('')}
-function getMy(){try{return JSON.parse(localStorage.getItem('ft_my')||'null')}catch(e){return null}}
-function setMy(v){try{v?localStorage.setItem('ft_my',JSON.stringify(v)):localStorage.removeItem('ft_my')}catch(e){}}
-function cardHtml(g,st,it,mine){var h='',txt='',url='',img='';
- function line(cells){return cells.map(function(c,i){return st.cats[i]+': '+st.lab[c[0]]+(c[1]?' ('+c[1]+')':'')}).join('؛ ')}
- if(it.ci!=null){var c=g.c[it.ci],pi=c[1];url=location.origin+c[2];img=st.pimg[pi];txt=c[0]+' برای '+st.forShort+': '+line(st.c[it.ci])+'.';
-  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>'+esc(it.n)+'</b><small>'+esc(it.s||('شهرستان، استان '+g.p[pi][0]))+'</small></div><div class="qsec"><div class="qt">شهرستان '+esc(c[0])+'</div>'+rowsHtml(st,st.c[it.ci])+'</div><div class="qsec"><div class="qt">استان '+esc(g.p[pi][0])+'</div>'+rowsHtml(st,st.p[pi])+'</div><a class="qmore" href="'+c[2]+'">صفحه‌ی کامل شهرستان '+esc(c[0])+' ←</a>'}
- else{var p=g.p[it.pi];url=location.origin+p[1];img=st.pimg[it.pi];txt='استان '+p[0]+' برای '+st.forShort+': '+line(st.p[it.pi])+'.';
-  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>استان '+esc(p[0])+'</b></div><div class="qsec">'+rowsHtml(st,st.p[it.pi])+'</div><a class="qmore" href="'+p[1]+'">صفحه‌ی کامل استان '+esc(p[0])+' ←</a>'}
+ g.t.forEach(function(t){var b=g.b[t[1]];if(!b)return;var ci=b[1],c=g.c[ci];if(!c)return;g.items.push({n:t[0],k:norm(t[0]),s:'شهر، شهرستان '+c[0],u:c[2],w:2,ci:ci})});
+ g.b.forEach(function(b){var c=g.c[b[1]];if(!c)return;g.items.push({n:'بخش '+b[0],k:norm(b[0]),s:'بخش، شهرستان '+c[0],u:c[2],w:3,ci:b[1]})});
+ return g}).catch(function(e){geoP=null;throw e});return geoP}
+function loadSt(){if(stP)return stP;stP=getJSON(ROOT+'data/st.json'+ver('st')).then(function(s){if(!s||!s.p||!s.c||!s.cats)throw new Error('st.json: bad format');return s}).catch(function(e){stP=null;throw e});return stP}
+function loadScript(src,check){return new Promise(function(res,rej){var s=D.createElement('script');s.src=src;s.async=true;
+ s.onload=function(){if(check&&!check()){s.remove();rej(new Error('script ran but gave no data: '+src))}else res()};
+ s.onerror=function(){s.remove();rej(new Error('script failed: '+src))};D.head.appendChild(s)})}
+
+/* ---------- freshness (same rules as build.py: aging > data-aging h, stale > data-stale h or target day passed) ---------- */
+var FR={level:'fresh',why:''},frEl=D.getElementById('fresh');
+function tehranToday(){return new Date(Date.now()+12600000).toISOString().slice(0,10)}  // Iran: UTC+03:30, no DST
+function dayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5)}
+var FMSG={aging:'آخرین بررسی اخبار بیش از ۱۴ ساعت پیش بوده است؛ ممکن است اطلاعیه‌ی تازه‌ای منتشر شده باشد که هنوز اینجا ثبت نشده. پیش از تصمیم، اطلاعیه‌ی رسمی استانت را هم ببین.',
+ old:'هشدار: آخرین بررسی اخبار بیش از یک روز پیش بوده و این وضعیت‌ها ممکن است کهنه باشند. به آن‌ها تکیه نکن و اطلاعیه‌ی رسمی استانت را ببین.',
+ past:function(f){return 'هشدار: این وضعیت‌ها برای '+f+' بود که گذشته است و برای امروز و فردا هنوز به‌روز نشده‌اند. اطلاعیه‌ی رسمی استانت را ببین.'}};
+function computeFresh(){if(!frEl)return;var forg=frEl.getAttribute('data-forg'),ck=Date.parse(frEl.getAttribute('data-checked')||''),forL=frEl.getAttribute('data-for')||'';
+ var ag=+frEl.getAttribute('data-aging')||14,sl=+frEl.getAttribute('data-stale')||30,today=tehranToday(),lvl='fresh',why='',msg='';
+ if(forg&&today>forg){lvl='stale';why='past';msg=FMSG.past(forL)}
+ else if(!ck){lvl='stale';why='old';msg=FMSG.old}
+ else{var h=(Date.now()-ck)/36e5;if(h>sl){lvl='stale';why='old';msg=FMSG.old}else if(h>ag){lvl='aging';why='old';msg=FMSG.aging}}
+ FR={level:lvl,why:why,msg:msg,forg:forg,forL:forL};
+ frEl.className='fresh fresh-'+lvl;frEl.setAttribute('data-level',lvl);if(msg){frEl.textContent=msg;frEl.hidden=false}else{frEl.textContent='';frEl.hidden=true}
+ H.setAttribute('data-fresh',lvl);
+ // relative day words («فردا»/«امروز») written at build time are corrected for the day the page is read
+ var d=forg?dayDiff(forg,today):null,rel=d===0?'امروز':d===1?'فردا':'';
+ var built=frEl.getAttribute('data-rel')||'';
+ D.querySelectorAll('.rel').forEach(function(s){var tr=/\s$/.test(s.textContent)||s.getAttribute('data-sp')==='1';if(tr)s.setAttribute('data-sp','1');s.textContent=rel?rel+(tr?' ':''):''});
+ D.querySelectorAll('.rellabel').forEach(function(s){var short=forL.replace(/\s\S+$/,'');s.textContent=(rel?rel+' ('+short+')':forL)+(why==='past'?' (گذشته)':'')});
+ if(built&&built!==rel&&D.title.indexOf(built+' ')>=0)D.title=D.title.replace(built+' ',rel?rel+' ':'')}
+computeFresh();
+
+/* ---------- «… پیش» labels ---------- */
+function updAgo(){var now=Date.now();D.querySelectorAll('time.ago').forEach(function(t){var d=Date.parse(t.getAttribute('datetime'));if(!d)return;var m=Math.max(0,Math.round((now-d)/60000));
+ var txt=m<1?'همین الان':m<60?faNum(m)+' دقیقه پیش':m<1440?faNum(Math.round(m/60))+' ساعت پیش':faNum(Math.round(m/1440))+' روز پیش';t.textContent='('+txt+')'})}
+updAgo();setInterval(function(){updAgo();computeFresh()},60000);
+
+/* ---------- toast ---------- */
+function toast(t,kind){var old=D.querySelector('.toast');if(old)old.remove();var d=D.createElement('div');d.className='toast'+(kind?' toast-'+kind:'');d.setAttribute('role',kind==='err'?'alert':'status');d.textContent=t;D.body.appendChild(d);setTimeout(function(){d.remove()},kind==='err'?6000:3000)}
+
+/* ---------- combobox search (WAI-ARIA combobox + listbox, aria-activedescendant) ---------- */
+function rank(items,q){var a=[],b=[];items.forEach(function(i){var x=i.k.indexOf(q);if(x===0)a.push(i);else if(x>0)b.push(i)});
+ function srt(x,y){return x.w-y.w||x.k.length-y.k.length||(x.n<y.n?-1:x.n>y.n?1:0)}return a.sort(srt).concat(b.sort(srt))}
+function Combo(input,o){var box=D.getElementById(input.id+'r'),msg=D.getElementById(input.id+'m'),live=D.getElementById(input.id+'l');if(!box)return;
+ var list=[],act=-1,t=null,seq=0,MAX=30;
+ function isOpen(){return box.classList.contains('show')}
+ function open(v){box.classList.toggle('show',!!v&&list.length>0);input.setAttribute('aria-expanded',isOpen()?'true':'false');if(!isOpen())setAct(-1)}
+ function opts(){return box.querySelectorAll('[role="option"]')}
+ function setAct(i){var els=opts();if(act>=0&&els[act]){els[act].classList.remove('act');els[act].setAttribute('aria-selected','false')}act=i;
+  if(i>=0&&els[i]){els[i].classList.add('act');els[i].setAttribute('aria-selected','true');input.setAttribute('aria-activedescendant',els[i].id);if(els[i].scrollIntoView)els[i].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
+ function say(s){if(live){live.textContent='';setTimeout(function(){live.textContent=s},30)}}
+ function showMsg(h){if(!msg)return;msg.innerHTML=h||'';msg.hidden=!h}
+ function render(items){list=items.slice(0,MAX);act=-1;input.removeAttribute('aria-activedescendant');
+  box.innerHTML=list.map(function(it,ix){return '<a role="option" id="'+input.id+'o'+ix+'" aria-selected="false" tabindex="-1" href="'+esc(safeUrl(it.u))+'" data-ix="'+ix+'"><span class="on">'+esc(it.n)+'</span><small>'+esc(it.s)+(it.x?'<em>'+esc(it.x)+'</em>':'')+'</small></a>'}).join('')}
+ function run(){var qv=norm(input.value),my=++seq;
+  if(qv.length<2){render([]);open(false);showMsg('');if(!qv)say('');return}
+  Promise.resolve().then(o.getItems).then(function(items){if(my!==seq)return;var r=rank(items,qv);
+   if(!r.length){render([]);open(false);showMsg('<p class="nores"><b>چیزی پیدا نشد.</b> '+esc(o.empty)+'</p>');say('چیزی پیدا نشد');return}
+   showMsg('');render(r);open(true);say((r.length>MAX?'بیش از '+faNum(MAX):faNum(r.length))+' نتیجه. با کلیدهای بالا و پایین انتخاب کن و Enter بزن.')
+  }).catch(function(err){if(my!==seq)return;if(window.console)console.warn('[fardatatile] '+(err&&err.message||err));render([]);open(false);
+   showMsg('<p class="err">'+esc(o.errText)+'</p><button type="button" class="retry">تلاش دوباره</button>');say(o.errText)})}
+ if(msg)msg.addEventListener('click',function(e){if(e.target.closest('.retry')){showMsg('<p class="loading">در حال تلاش دوباره…</p>');run()}});
+ input.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,120)});
+ input.addEventListener('focus',function(){Promise.resolve().then(o.getItems).catch(noop);if(list.length&&norm(input.value).length>=2)open(true)});
+ input.addEventListener('keydown',function(e){var n=list.length;
+  if(e.key==='ArrowDown'||e.key==='Down'){if(!n)return;e.preventDefault();if(!isOpen())open(true);setAct(act<n-1?act+1:0)}
+  else if(e.key==='ArrowUp'||e.key==='Up'){if(!n)return;e.preventDefault();if(!isOpen())open(true);setAct(act>0?act-1:n-1)}
+  else if(e.key==='Enter'){if(!n||!isOpen()){if(n){e.preventDefault();open(true)}return}e.preventDefault();pick(act>=0?act:0)}
+  else if(e.key==='Escape'||e.key==='Esc'){if(isOpen()){e.preventDefault();open(false)}else if(input.value){e.preventDefault();input.value='';run()}}});
+ box.addEventListener('mousedown',function(e){e.preventDefault()});
+ box.addEventListener('mousemove',function(e){var a=e.target.closest('[data-ix]');if(a){var i=+a.getAttribute('data-ix');if(i!==act)setAct(i)}});
+ box.addEventListener('click',function(e){var a=e.target.closest('[data-ix]');if(!a)return;if(e.ctrlKey||e.metaKey||e.shiftKey||e.button===1)return;e.preventDefault();pick(+a.getAttribute('data-ix'))});
+ function pick(i){var it=list[i];if(!it)return;open(false);o.onPick(it,input)}
+ D.addEventListener('click',function(e){if(e.target!==input&&!box.contains(e.target))open(false)});
+ input.addEventListener('blur',function(){setTimeout(function(){if(D.activeElement!==input)open(false)},150)});
+ return {run:run}}
+
+/* ---------- inline status card (home search result and «شهر من») ---------- */
+function getMy(){try{var v=JSON.parse(localStorage.getItem('ft_my')||'null');if(v&&(v.t==='c'||v.t==='p')&&/^\d+$/.test(String(v.i)))return v}catch(e){}return null}
+function setMy(v){try{v?localStorage.setItem('ft_my',JSON.stringify(v)):localStorage.removeItem('ft_my');return true}catch(e){return false}}
+function rowsHtml(st,cells){return (cells||[]).map(function(c,i){var s=c[2]!==''&&c[2]!=null?st.src[c[2]]:null,lab=st.lab[c[0]]||c[0];
+ return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(lab)+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+
+  (s?'<a class="srci" href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="nofollow noopener" aria-label="'+esc((c[0]==='unknown'?'اطلاعیه‌ی قبلی: ':'منبع: ')+s[0])+'">منبع: '+esc(s[0])+'</a>':'')+'</div>'}).join('')}
+function cardHtml(g,st,it,mine){var h='',txt='',url='',img='',lab=st.lab;
+ function line(cells){return cells.map(function(c,i){return st.cats[i]+': '+(lab[c[0]]||c[0])+(c[1]?' ('+c[1]+')':'')}).join('؛ ')}
+ if(it.ci!=null){var c=g.c[it.ci];if(!c)throw new Error('unknown county');var pi=c[1];url=location.origin+c[2];img=st.pimg[pi];txt=c[0]+' برای '+st.forShort+': '+line(st.c[it.ci])+'.';
+  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>'+esc(it.n)+'</b><small>'+esc(it.s||('شهرستان، استان '+g.p[pi][0]))+'</small></div>'+
+   '<div class="qsec"><div class="qt">شهرستان '+esc(c[0])+'</div>'+rowsHtml(st,st.c[it.ci])+'</div><div class="qsec"><div class="qt">استان '+esc(g.p[pi][0])+'</div>'+rowsHtml(st,st.p[pi])+'</div>'+
+   '<a class="qmore" href="'+esc(safeUrl(c[2]))+'">صفحه‌ی کامل شهرستان '+esc(c[0])+' ←</a>'}
+ else{var p=g.p[it.pi];if(!p)throw new Error('unknown province');url=location.origin+p[1];img=st.pimg[it.pi];txt='استان '+p[0]+' برای '+st.forShort+': '+line(st.p[it.pi])+'.';
+  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>استان '+esc(p[0])+'</b></div><div class="qsec">'+rowsHtml(st,st.p[it.pi])+'</div><a class="qmore" href="'+esc(safeUrl(p[1]))+'">صفحه‌ی کامل استان '+esc(p[0])+' ←</a>'}
  var acts='<div class="qacts"><button type="button" class="sharebtn" data-text="'+esc(txt)+'" data-url="'+esc(url)+'" data-img="'+esc(img)+'">اشتراک‌گذاری</button>'+
-  (mine?'<button type="button" class="linkbtn" data-act="chg">تغییر شهر</button><button type="button" class="linkbtn" data-act="del">حذف</button>':'<button type="button" class="savebtn" data-t="'+(it.ci!=null?'c':'p')+'" data-i="'+(it.ci!=null?it.ci:it.pi)+'" data-n="'+esc(it.n)+'">ذخیره به‌عنوان «شهر من»</button>')+'</div>';
- return '<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+h+acts}
-function showCard(it,el,mine){var card=el||document.getElementById('qcard');if(!card)return false;
- Promise.all([loadGeo(),loadSt()]).then(function(r){card.innerHTML=cardHtml(r[0],r[1],it,mine);card.hidden=false;if(!mine)card.scrollIntoView({block:'nearest',behavior:'smooth'})});return true}
+  (mine?'<button type="button" class="linkbtn" data-act="chg">تغییر شهر</button><button type="button" class="linkbtn" data-act="del">حذف</button>':
+   '<button type="button" class="savebtn" data-t="'+(it.ci!=null?'c':'p')+'" data-i="'+(it.ci!=null?it.ci:it.pi)+'" data-n="'+esc(it.n)+'">ذخیره به‌عنوان «شهر من»</button>')+'</div>';
+ var warn=FR.level!=='fresh'?'<p class="qwarn">'+esc(FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':'ممکن است این اطلاعات کهنه باشد.')+'</p>':'';
+ return '<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+warn+h+acts}
+function showCard(it,el,mine){var card=el||D.getElementById('qcard');if(!card)return false;
+ card.setAttribute('aria-busy','true');
+ Promise.all([loadGeo(),loadSt()]).then(function(r){card.innerHTML=cardHtml(r[0],r[1],it,mine);card.hidden=false;card.removeAttribute('aria-busy');prefetchShare(card);
+  if(!mine&&card.scrollIntoView)card.scrollIntoView({block:'nearest',behavior:'smooth'})})
+ .catch(function(err){if(window.console)console.warn('[fardatatile] '+(err&&err.message||err));card.removeAttribute('aria-busy');
+  card._retry=function(){card.innerHTML='<p class="loading">در حال تلاش دوباره…</p>';showCard(it,card,mine)};
+  card.innerHTML=(mine?'<div class="qhead"><span class="mytag">شهر من</span><b>'+esc(it.n)+'</b></div>':'')+'<p class="err">وضعیت بارگیری نشد. اتصال اینترنت را بررسی کن.</p><button type="button" class="retry" data-card-retry>تلاش دوباره</button>';card.hidden=false});
+ return true}
 function myItem(m){return m.t==='c'?{ci:+m.i,n:m.n}:{pi:+m.i,n:m.n}}
-function renderMy(){var el=document.getElementById('mycity');if(!el)return;var m=getMy();if(!m){el.hidden=true;el.innerHTML='';return}showCard(myItem(m),el,true)}
+function renderMy(){var el=D.getElementById('mycity');if(!el)return;var m=getMy();if(!m){el.hidden=true;el.innerHTML='';return}showCard(myItem(m),el,true)}
 renderMy();
-function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
-document.addEventListener('click',function(e){
- var sv=e.target.closest('.savebtn');if(sv){setMy({t:sv.getAttribute('data-t'),i:+sv.getAttribute('data-i'),n:sv.getAttribute('data-n')});toast('«'+sv.getAttribute('data-n')+'» شهر تو شد؛ از این به بعد اول صفحه‌ی اصلی نشان داده می‌شود.');renderMy();var q=document.getElementById('qcard');if(q&&document.getElementById('mycity')){q.hidden=true}return}
- var lb=e.target.closest('.linkbtn');if(lb){if(lb.getAttribute('data-act')==='del'){setMy(null);renderMy()}else{var gi2=document.getElementById('q');if(gi2){gi2.focus();gi2.scrollIntoView({block:'center'})}}return}
- var sb=e.target.closest('.sharebtn');if(sb){var text=sb.getAttribute('data-text'),url=sb.getAttribute('data-url'),img=sb.getAttribute('data-img');
-  function fallback(){if(navigator.clipboard){navigator.clipboard.writeText(text+'\n'+url).then(function(){toast('متن و لینک کپی شد')},function(){prompt('کپی کن:',text+' '+url)})}else{prompt('کپی کن:',text+' '+url)}}
-  if(window.FTApp&&FTApp.share){FTApp.share(text,url,img);return}
-  if(!navigator.share){fallback();return}
-  var base={title:'فردا تعطیله؟',text:text,url:url};
-  fetch(img).then(function(r){return r.blob()}).then(function(b){var f=new File([b],'fardatatile.png',{type:'image/png'});var d={text:text+'\n'+url,files:[f]};
-   if(navigator.canShare&&navigator.canShare(d))return navigator.share(d);return navigator.share(base)}).catch(function(err){if(err&&err.name==='AbortError')return;navigator.share(base).catch(function(){})});return}
+
+/* ---------- share: success / cancel / error (+ copy fallback) are reported separately ---------- */
+var BLOBS={};
+function prefetchShare(scope){if(!navigator.canShare||!window.File)return;(scope||D).querySelectorAll('.sharebtn[data-img]').forEach(function(b){var u=b.getAttribute('data-img');if(!u||BLOBS[u])return;BLOBS[u]='…';
+ fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){BLOBS[u]=bl}).catch(function(){delete BLOBS[u]})})}
+if(D.readyState!=='loading')setTimeout(prefetchShare,800);else D.addEventListener('DOMContentLoaded',function(){setTimeout(prefetchShare,800)});
+function feedback(btn,state,m){btn.setAttribute('data-state',state);toast(m,state==='ok'||state==='copied'?'ok':state==='cancel'?'':'err')}
+function manualCopy(btn,all){var box=btn.parentNode.querySelector('.copybox');if(!box){box=D.createElement('div');box.className='copybox';btn.parentNode.appendChild(box)}
+ box.innerHTML='<label>اشتراک‌گذاری خودکار انجام نشد؛ متن و لینک را از این کادر کپی کن:<textarea readonly rows="3">'+esc(all)+'</textarea></label>';
+ var ta=box.querySelector('textarea');ta.focus();ta.select();feedback(btn,'err','اشتراک‌گذاری انجام نشد؛ متن را از کادر کپی کن.')}
+function copyFallback(btn,text,url,afterFail){var all=text+'\n'+url;
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(all).then(function(){feedback(btn,'copied',afterFail?'اشتراک‌گذاری انجام نشد، اما متن و لینک کپی شد.':'متن و لینک کپی شد.')},function(){manualCopy(btn,all)})}
+ else manualCopy(btn,all)}
+function doShare(btn){var text=btn.getAttribute('data-text')||'',url=btn.getAttribute('data-url')||location.href,img=btn.getAttribute('data-img')||'';
+ if(window.FTApp&&typeof window.FTApp.share==='function'){try{window.FTApp.share(text,url,img);btn.setAttribute('data-state','app');return}catch(e){}}
+ if(!navigator.share){copyFallback(btn,text,url,false);return}
+ var data={title:'فردا تعطیله؟',text:text,url:url},b=BLOBS[img];
+ if(b&&b!=='…'){try{var f=new File([b],'fardatatile.png',{type:'image/png'}),d2={text:text+'\n'+url,files:[f]};if(navigator.canShare&&navigator.canShare(d2))data=d2}catch(e){}}
+ var p;try{p=navigator.share(data)}catch(e){p=Promise.reject(e)}
+ Promise.resolve(p).then(function(){feedback(btn,'ok','اشتراک‌گذاری انجام شد.')},function(err){
+  if(err&&err.name==='AbortError'){feedback(btn,'cancel','اشتراک‌گذاری لغو شد.');return}
+  copyFallback(btn,text,url,true)})}
+
+/* ---------- clicks ---------- */
+D.addEventListener('click',function(e){
+ var rt=e.target.closest('[data-card-retry]');if(rt){var c=rt.closest('.qcard');if(c&&c._retry)c._retry();return}
+ var sv=e.target.closest('.savebtn');if(sv){var n=sv.getAttribute('data-n');if(setMy({t:sv.getAttribute('data-t'),i:+sv.getAttribute('data-i'),n:n})){
+   toast('«'+n+'» شهر تو شد؛ از این به بعد اول صفحه‌ی اصلی نشان داده می‌شود.','ok');renderMy();var q=D.getElementById('qcard');if(q&&D.getElementById('mycity'))q.hidden=true}
+  else toast('ذخیره نشد: مرورگر اجازه‌ی ذخیره نمی‌دهد (حالت خصوصی؟).','err');return}
+ var lb=e.target.closest('.linkbtn');if(lb){if(lb.getAttribute('data-act')==='del'){setMy(null);renderMy();toast('«شهر من» حذف شد.','ok')}else{var gi2=D.getElementById('q');if(gi2){gi2.focus();gi2.scrollIntoView({block:'center'})}}return}
+ var sb=e.target.closest('.sharebtn');if(sb){doShare(sb);return}
 });
-var gi=document.getElementById('q');if(gi){var qr=document.getElementById('qr');
- qr.addEventListener('click',function(e){var a=e.target.closest('a[data-ix]');if(!a||!document.getElementById('qcard'))return;var it=qr._list[+a.getAttribute('data-ix')];if(!it)return;e.preventDefault();qr.classList.remove('show');gi.value=it.n;showCard(it)});gi.addEventListener('focus',loadGeo,{once:true});bindSearch(gi,document.getElementById('qr'),function(){return loadGeo().then(function(g){return g.items})})}
-// villages (per province chunk)
-var vi=document.getElementById('vq');
-if(vi){var pi=+vi.getAttribute('data-p'),vitems=null,vP=null;
+
+/* ---------- search boxes ---------- */
+var gi=D.getElementById('q');
+if(gi){Combo(gi,{getItems:function(){return loadGeo().then(function(g){return g.items})},
+ empty:'اسم استان، شهرستان، شهر یا بخش را بنویس. برای روستا، صفحه‌ی استانش را باز کن.',
+ errText:'فهرست شهرها بارگیری نشد. اتصال اینترنت را بررسی کن و دوباره امتحان کن.',
+ onPick:function(it,input){if(D.getElementById('qcard')){input.value=it.n;showCard(it)}else location.href=safeUrl(it.u)}})}
+var vi=D.getElementById('vq');
+if(vi){var vpi=+vi.getAttribute('data-p'),vP=null,vkey='__v'+vpi;
  window.FT_VILLAGES=function(p,arr){window['__v'+p]=arr};
- function loadV(){if(vP)return vP;vP=Promise.all([loadGeo(),new Promise(function(res){var s=document.createElement('script');s.src=ROOT+'data/v/p'+(pi<10?'0':'')+pi+'.js';s.onload=res;document.head.appendChild(s)})]).then(function(r){var g=r[0],arr=window['__v'+pi]||[];
-  vitems=arr.map(function(v){var b=g.b[v[1]],c=g.c[b[1]];return {n:'روستای '+v[0],k:norm(v[0]),s:'بخش '+b[0]+'، شهرستان '+c[0],u:c[2],w:0}});return vitems});return vP}
- vi.addEventListener('focus',loadV,{once:true});bindSearch(vi,document.getElementById('vr'),loadV)}
-var now=Date.now();document.querySelectorAll('time.ago').forEach(function(t){var d=Date.parse(t.getAttribute('datetime'));if(!d)return;var m=Math.round((now-d)/60000),fa=function(n){return String(n).replace(/\d/g,function(x){return '۰۱۲۳۴۵۶۷۸۹'[x]})};
- var txt=m<1?'همین الان':m<60?fa(m)+' دقیقه پیش':m<1440?fa(Math.round(m/60))+' ساعت پیش':fa(Math.round(m/1440))+' روز پیش';t.textContent=' ('+txt+')'});
+ var loadV=function(){if(vP)return vP;var src=ROOT+'data/v/p'+(vpi<10?'0':'')+vpi+'.js'+ver('vv');
+  vP=Promise.all([loadGeo(),loadSt().catch(function(){return null}),window[vkey]?Promise.resolve():loadScript(src,function(){return !!window[vkey]})]).then(function(r){var g=r[0],st=r[1],bn={},seen={},out=[];
+   ((st&&st.bn)||[]).forEach(function(b){bn[b]=1});
+   (window[vkey]||[]).forEach(function(v){var b=g.b[v[1]];if(!b)return;var c=g.c[b[1]];if(!c)return;var k=norm(v[0])+'|'+v[1];if(seen[k])return;seen[k]=1;
+    out.push({n:'روستای '+v[0],k:norm(v[0]),s:'بخش '+b[0]+'، شهرستان '+c[0],x:bn[v[1]]?' · بخش '+b[0]+' اطلاعیه‌ی جداگانه دارد':' · وضعیتِ شهرستان '+c[0]+' ملاک است',u:c[2],w:0})});
+   return out}).catch(function(e){vP=null;throw e});return vP};
+ Combo(vi,{getItems:loadV,empty:'این روستا در فهرست روستاهای استان پیدا نشد. اسم را کوتاه‌تر یا با املای دیگر بنویس، یا شهرستانش را از جدول بالا باز کن.',
+  errText:'فهرست روستاهای این استان بارگیری نشد. اتصال اینترنت را بررسی کن و دوباره امتحان کن.',
+  onPick:function(it){location.href=safeUrl(it.u)}})}
 
 // ---- app mode (Android app) ----
 if(/FardaTatileApp/.test(navigator.userAgent)){
  var ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',exam:'<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
  var tabs=[['home','خانه',ROOT],['find','جست‌وجو',ROOT+'#jostoju'],['exam','امتحانات',ROOT+'emtehanat/'],['info','روش کار',ROOT+'ravesh/']];
  var path=decodeURIComponent(location.pathname),act=path.indexOf('/emtehanat/')===0?'exam':path.indexOf('/ravesh/')===0?'info':(location.hash==='#jostoju'?'find':'home');
- var nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','منوی اصلی');
+ var nav=D.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','منوی اصلی');
  nav.innerHTML=tabs.map(function(t){return '<a href="'+t[2]+'" data-tab="'+t[0]+'"'+(t[0]===act?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[t[0]]+'</svg><span>'+t[1]+'</span></a>'}).join('');
- document.body.appendChild(nav);
- function focusFind(){var q=document.getElementById('q');if(q){q.scrollIntoView({block:'center'});setTimeout(function(){q.focus()},250);return true}return false}
+ D.body.appendChild(nav);
+ var focusFind=function(){var q=D.getElementById('q');if(q){q.scrollIntoView({block:'center'});setTimeout(function(){q.focus()},250);return true}return false};
  nav.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var t=a.getAttribute('data-tab');
   if(t==='find'&&focusFind()){e.preventDefault();nav.querySelectorAll('a').forEach(function(x){x.classList.toggle('on',x===a)})}
   else if(t==='home'&&(path===ROOT||path===ROOT+'index.html')){e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}});

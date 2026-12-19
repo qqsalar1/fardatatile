@@ -76,10 +76,10 @@ html:not(.js) .search,html:not(.js) .jsonly{display:none}
    Per Apple HIG: glass only on the functional layer (floating header, search, date pill, results popover);
    content cards use a thinner "standard material". Frost = blur + saturate; rim = inset specular shadows.
    No SVG refraction (Chromium-only, heavy on low-end phones). Fallbacks: no backdrop-filter, reduced transparency, more contrast. */
-:root{--glass:rgba(255,255,255,.52);--glass-strong:rgba(255,255,255,.78);--mat:rgba(255,255,255,.68);--rim:rgba(255,255,255,.75);--rim-lo:rgba(255,255,255,.25);
+:root{--glass:rgba(255,255,255,.80);--glass-strong:rgba(255,255,255,.95);--mat:rgba(255,255,255,.84);--rim:rgba(255,255,255,.75);--rim-lo:rgba(255,255,255,.25);
 --edge:rgba(15,23,42,.10);--lift:0 10px 30px -12px rgba(15,23,42,.28),0 2px 6px rgba(15,23,42,.06);
 --amb1:#8fb4ff;--amb2:#7fe0d0;--amb3:#c7a8ff;--amb4:#ffd29a}
-@media (prefers-color-scheme:dark){:root{--glass:rgba(28,34,44,.48);--glass-strong:rgba(24,29,38,.82);--mat:rgba(22,27,34,.62);--rim:rgba(255,255,255,.20);--rim-lo:rgba(255,255,255,.06);
+@media (prefers-color-scheme:dark){:root{--glass:rgba(20,25,33,.86);--glass-strong:rgba(17,21,28,.96);--mat:rgba(20,25,33,.88);--rim:rgba(255,255,255,.20);--rim-lo:rgba(255,255,255,.06);
 --edge:rgba(255,255,255,.08);--lift:0 14px 36px -14px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.4);--amb1:#1d3a8a;--amb2:#0f5a54;--amb3:#4a2a85;--amb4:#6b4512}}
 body{background:var(--bg);position:relative;isolation:isolate}
 body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
@@ -162,3 +162,92 @@ html.app footer{padding-bottom:8px}
 .tabbar a.on{color:#1f4fd6;background:rgba(31,79,214,.1)}
 .tabbar a:active{transform:scale(.95)}
 @media (prefers-reduced-transparency:reduce){.tabbar{background:var(--card,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ===== Overhaul 2026-12-20: readability, a11y, freshness, responsive tables ===== */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;inset-inline-start:12px;top:-60px;z-index:100;background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700}
+.skip:focus{top:12px;text-decoration:none}
+main:focus{outline:none}
+/* anchors land below the floating sticky header */
+html{scroll-padding-top:92px}
+[id]{scroll-margin-top:92px}
+html.app{scroll-padding-top:80px}
+/* visible keyboard focus everywhere */
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+.search input:focus-visible{outline:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.sharebtn:focus-visible{outline-color:var(--ink)}
+/* dark glass: weaker white sheen so dark surfaces stay dark */
+@media (prefers-color-scheme:dark){header.top .wrap,.search input,.datebar,.results,.vsearch input{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 55%),var(--glass)}}
+.results{background:var(--glass-strong)}
+/* search: active option clearly highlighted (mouse + keyboard) */
+.results a{min-height:48px;align-items:center}
+.results a .on{font-weight:700}
+.results small{text-align:end}
+.results small em{font-style:normal;display:block;font-size:12px;opacity:.9}
+.results a.act,.results a[aria-selected="true"]{background:#1f4fd6;color:#fff;outline:none}
+.results a.act small,.results a[aria-selected="true"] small{color:#fff}
+.qmsg{margin-top:8px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--edge);font-size:14px}
+.qmsg p{margin:0}
+.qmsg .err,.qcard .err{color:var(--closed);font-weight:700;margin:0 0 8px}
+.retry{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--brand);background:var(--card);color:var(--brand);cursor:pointer}
+.loading{color:var(--mute);margin:0}
+/* «آخرین بررسی»: pieces wrap only between each other, never inside «(… پیش)» */
+.datebar{display:inline-block;margin:0 0 4px;max-width:100%}
+.datebar .nw,.ago{white-space:nowrap}
+.ago{display:inline-block;unicode-bidi:isolate;direction:rtl}
+/* freshness warning */
+.fresh{margin:14px 0 6px;padding:12px 16px;border-radius:16px;font-size:15px;font-weight:700;line-height:1.8;border:1.5px solid}
+.fresh-aging{background:var(--remote-bg);color:var(--ink);border-color:var(--remote)}
+.fresh-stale{background:var(--closed-bg);color:var(--ink);border-color:var(--closed)}
+.fresh-stale::before,.fresh-aging::before{content:"⚠ ";color:var(--closed)}
+.fresh-aging::before{color:var(--remote)}
+html[data-fresh="stale"] .stat .val,html[data-fresh="stale"] table.list .chip{opacity:.75}
+.qwarn{margin:0 0 8px;color:var(--closed);font-weight:700;font-size:14px}
+/* source links: ≈44px touch targets */
+.srci{min-width:44px;min-height:44px;justify-content:center;gap:4px;border-radius:12px;padding:0 6px;font-size:12px;margin-inline-start:2px}
+.srci:hover{background:rgba(127,140,160,.14)}
+.srcbig{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:700}
+.qrow .srci{min-height:44px}
+/* tables: status + «تا …» + source together in one cell */
+table.list th[scope="row"]{font-weight:700;font-size:15px;color:var(--ink);background:transparent;white-space:nowrap}
+table.list td{vertical-align:middle}
+.cv{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 6px}
+.cv .until{font-size:12px;color:var(--mute);white-space:nowrap}
+.tw{overflow:visible}
+@media (max-width:760px){
+ table.rtable,table.rtable tbody,table.rtable tr,table.rtable td,table.rtable th[scope="row"]{display:block;width:100%}
+ table.rtable{background:transparent;border:0;box-shadow:none;border-radius:0}
+ table.rtable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+ table.rtable tr{background:var(--mat);border:1px solid var(--edge);border-radius:18px;margin:0 0 10px;padding:6px 14px;box-shadow:inset 0 1px 0 var(--rim-lo),0 1px 2px rgba(15,23,42,.05)}
+ table.rtable th[scope="row"]{padding:6px 0 4px;border-bottom:1px solid var(--edge);font-size:16px;white-space:normal}
+ table.rtable th[scope="row"] a{display:inline-flex;align-items:center;min-height:40px}
+ table.rtable td{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--edge)}
+ table.rtable td:last-child{border-bottom:0}
+ table.rtable td::before{content:attr(data-label);color:var(--mute);font-size:14px;flex:none}
+ table.rtable .cv{justify-content:flex-end}
+}
+/* home summary */
+.note{line-height:2}
+/* share feedback + copy box */
+.copybox{flex-basis:100%;margin-top:6px}
+.copybox textarea{width:100%;font:inherit;font-size:14px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.toast-ok{border-color:var(--open)}
+.toast-err{border-color:var(--closed);color:var(--ink)}
+.sharebtn,.savebtn,.linkbtn{min-height:44px}
+.sharealt{display:inline-flex;align-items:center;min-height:44px}
+.toast{background:var(--card)}
+/* reduced transparency / more contrast: solid, opaque surfaces */
+@media (prefers-reduced-transparency:reduce){
+ .qcard,.mycity,.qmsg,table.rtable tr,.results,.toast,.note{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ header.top .wrap{background:var(--card)!important}}
+@media (prefers-contrast:more){
+ :root{--mute:#2f3640;--edge:#14171c;--line:#14171c}
+ body::before{display:none}
+ header.top .wrap,.search input,.vsearch input,.datebar,.results,.card,.qcard,.mycity,.qmsg,table.list,table.rtable tr,.faq details,.grid a,.tags span,.toast,.savebtn{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--ink)!important}
+ a{text-decoration:underline}.results a{text-decoration:none}
+ .chip{outline:1px solid currentColor}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--mute:#d0d6de;--edge:#e8ebef;--line:#e8ebef}}
+/* forced colors (Windows high contrast) */
+@media (forced-colors:active){.results a.act{outline:2px solid Highlight}.chip{border:1px solid CanvasText}}
+@media (max-width:400px){.datebar{font-size:13px;padding:4px 12px}}

@@ -1,0 +1,47 @@
+name: CI
+# Read-only checks. GitHub Pages deploys from the branch independently, so a failing run never takes the site down.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FT_DATA: ${{ github.workspace }}/_generator/ft_data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install
+        run: |
+          pip install pillow playwright
+          python -m playwright install --with-deps chromium
+      - name: Data validation + precedence unit tests
+        run: python -m unittest discover -s _generator/sitegen/tests -v
+      - name: Rebuild from source (reproducibility)
+        run: |
+          FT_SKIP_SHARE=1 python _generator/sitegen/build.py /tmp/rebuilt
+          python _generator/sitegen/tests/check_site.py /tmp/rebuilt --data "$FT_DATA"
+      - name: Check published output (links, sitemap, manifest, favicons, status.json)
+        run: python _generator/sitegen/tests/check_site.py . --data "$FT_DATA"
+      - name: Browser smoke tests (home, province, county, /emtehanat/, /ravesh/, 404, errors, stale warning)
+        run: python _generator/sitegen/tests/e2e.py . --shots /tmp/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: /tmp/shots
+          if-no-files-found: ignore
