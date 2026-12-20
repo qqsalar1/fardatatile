@@ -6,9 +6,9 @@
    Precedence: county > province-level; among province/provinces/national the newest publishedAt wins; same time → province > provinces > national.
    sitegen/publish.sh validates this file and stops (exit 2, clear message) on bad data. */
 window.FT_STATUS = {
- "updated": "Sun 2026-12-20 4:03 PM (UTC+03:30)",
+ "updated": "Sun 2026-12-20 4:42 PM (UTC+03:30)",
  "forDate": "1405-09-30",
- "checkedAt": "Sun 2026-12-20 4:03 PM (UTC+03:30)",
+ "checkedAt": "Sun 2026-12-20 4:42 PM (UTC+03:30)",
  "entries": [
   {
    "scope": "provinces",
@@ -222,6 +222,36 @@ window.FT_STATUS = {
    "publishedAt": "2026-12-17T17:57:00+03:30",
    "validFrom": "1405-09-27",
    "validTo": "1405-11-02"
+  },
+  {
+   "scope": "national",
+   "category": "offices",
+   "state": "closed",
+   "detail": "مصوبه‌ی هیئت وزیران: همه‌ی ادارات و مراکز دولتی کشور سه‌شنبه ۱ دی تعطیل؛ شعب کشیک بانک‌ها، مراکز خدمات‌رسانی و انتظامی باز هستند.",
+   "reason": "صرفه‌جویی در مصرف انرژی",
+   "sourceType": "official",
+   "outlet": "خبرگزاری تسنیم",
+   "announcer": "هیئت وزیران",
+   "text": "با تصویب هیئت وزیران و به‌منظور صرفه‌جویی در مصرف انرژی، سه‌شنبه اول دی‌ماه، تمامی ادارات و مراکز دولتی کشور تعطیل خواهند بود.",
+   "url": "https://www.tasnimnews.ir/fa/news/1405/09/29/3777409/",
+   "publishedAt": "Sun 2026-12-20 4:01 PM (UTC+03:30)",
+   "validFrom": "1405-10-01",
+   "validTo": "1405-10-01"
+  },
+  {
+   "scope": "national",
+   "category": "schools",
+   "state": "remote",
+   "detail": "سه‌شنبه ۱ دی آموزش در سراسر کشور مجازی و با دو ساعت تأخیر.",
+   "reason": "صرفه‌جویی در مصرف انرژی",
+   "sourceType": "official",
+   "outlet": "خبرگزاری تسنیم",
+   "announcer": "هیئت وزیران",
+   "text": "شعب کشیک بانک‌ها، مراکز خدمات‌رسانی و انتظامی به فعالیت خود ادامه می‌دهند و آموزش نیز به‌صورت مجازی با دو ساعت تاخیر برقرار خواهد بود.",
+   "url": "https://www.tasnimnews.ir/fa/news/1405/09/29/3777409/",
+   "publishedAt": "Sun 2026-12-20 4:01 PM (UTC+03:30)",
+   "validFrom": "1405-10-01",
+   "validTo": "1405-10-01"
   }
  ]
 };
