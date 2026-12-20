@@ -320,6 +320,15 @@ with sync_playwright() as p:
             ok = lvl == want and (vis == (want != 'fresh'))
             if want == 'stale': tt = pg.title().replace('فردا تعطیله', ''); ok = ok and 'گذشته' in txt and 'فردا' not in tt and 'امروز' not in tt
             check(f'freshness {want} at {when.isoformat(timespec="minutes")} on {path}', ok, f'level={lvl} visible={vis} title={pg.title()[:60]}')
+            if path == '/':   # regression 2026-12-20: the day-word fix turned the site name into «امروز تعطیله؟» / «تعطیله؟»
+                check(f'{want}: site name in <title> untouched', pg.title().startswith('فردا تعطیله؟'), pg.title()[:40])
+            nd = pg.locator('#pasfarda-h, #pasfarda > b .rel').first
+            if nd.count():   # «پس‌فردا» block: its day word follows the reading day too (فردا on the target day, امروز the day after)
+                g = nd.get_attribute('data-g') if nd.get_attribute('data-g') else nd.locator('.rel').first.get_attribute('data-g')
+                dd = (datetime.date.fromisoformat(g) - when.date()).days
+                exp = {0: 'امروز', 1: 'فردا', 2: 'پس‌فردا'}.get(dd, '')
+                t = nd.inner_text().strip()
+                check(f'{want}: next-day block says «{exp or "no day word"}» on {path}', t.startswith(exp) if exp else not re.match(r'(امروز|فردا|پس‌فردا)', t), t[:40])
             if want != 'fresh' and path == '/':
                 shot(pg, f'stale-warning-{want}-mobile')
             if want == 'stale' and path == '/':

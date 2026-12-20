@@ -41,12 +41,17 @@ function computeFresh(){if(!frEl)return;var forg=frEl.getAttribute('data-forg'),
  FR={level:lvl,why:why,msg:msg,forg:forg,forL:forL};
  frEl.className='fresh fresh-'+lvl;frEl.setAttribute('data-level',lvl);if(msg){frEl.textContent=msg;frEl.hidden=false}else{frEl.textContent='';frEl.hidden=true}
  H.setAttribute('data-fresh',lvl);
- // relative day words («فردا»/«امروز») written at build time are corrected for the day the page is read
- var d=forg?dayDiff(forg,today):null,rel=d===0?'امروز':d===1?'فردا':'';
+ // relative day words («فردا»/«امروز»/«پس‌فردا») written at build time are corrected for the day the page is read.
+ // A span may carry its own day (data-g, e.g. the «پس‌فردا» block); spacing around the word is kept in data-pre/data-suf.
+ function relWord(g){var x=g?dayDiff(g,today):null;return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''}
+ var rel=relWord(forg);
  var built=frEl.getAttribute('data-rel')||'';
- D.querySelectorAll('.rel').forEach(function(s){var tr=/\s$/.test(s.textContent)||s.getAttribute('data-sp')==='1';if(tr)s.setAttribute('data-sp','1');s.textContent=rel?rel+(tr?' ':''):''});
+ D.querySelectorAll('.rel').forEach(function(s){var w=relWord(s.getAttribute('data-g')||forg),pre=s.getAttribute('data-pre'),suf=s.getAttribute('data-suf');
+  if(suf==null){var tr=/\s$/.test(s.textContent)||s.getAttribute('data-sp')==='1';if(tr)s.setAttribute('data-sp','1');suf=tr?' ':''}
+  s.textContent=w?(pre||'')+w+suf:''});
  D.querySelectorAll('.rellabel').forEach(function(s){var short=forL.replace(/\s\S+$/,'');s.textContent=(rel?rel+' ('+short+')':forL)+(why==='past'?' (گذشته)':'')});
- if(built&&built!==rel&&D.title.indexOf(built+' ')>=0)D.title=D.title.replace(built+' ',rel?rel+' ':'')}
+ // fix the day word in <title>, but never the site name «فردا تعطیله؟» itself
+ if(built&&built!==rel){var re=new RegExp(built+' (?!تعطیله)');if(re.test(D.title))D.title=D.title.replace(re,rel?rel+' ':'')}}
 computeFresh();
 
 /* ---------- «… پیش» labels ---------- */
@@ -111,7 +116,10 @@ function cardHtml(g,st,it,mine){var h='',txt='',url='',img='',lab=st.lab;
  var acts='<div class="qacts"><button type="button" class="sharebtn" data-text="'+esc(txt)+'" data-url="'+esc(url)+'" data-img="'+esc(img)+'">اشتراک‌گذاری</button>'+
   (mine?'<button type="button" class="linkbtn" data-act="chg">تغییر شهر</button><button type="button" class="linkbtn" data-act="del">حذف</button>':
    '<button type="button" class="savebtn" data-t="'+(it.ci!=null?'c':'p')+'" data-i="'+(it.ci!=null?it.ci:it.pi)+'" data-n="'+esc(it.n)+'">ذخیره به‌عنوان «شهر من»</button>')+'</div>';
+ var nx='';if(st.nx){var nc=it.ci!=null?st.nx.c[it.ci]:st.nx.p[it.pi],nw=FR.forg?(function(x){return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''})(dayDiff(st.nx.forG,tehranToday())):'';
+  if(nc)nx='<div class="qsec qnext"><div class="qt">'+esc((nw?nw+'، ':'')+st.nx.forShort)+'</div>'+rowsHtml(st,nc)+'</div>'}
  var warn=FR.level!=='fresh'?'<p class="qwarn">'+esc(FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':'ممکن است این اطلاعات کهنه باشد.')+'</p>':'';
+ if(nx)h=h.replace(/(<a class="qmore")/,nx+'$1');
  return '<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+warn+h+acts}
 function showCard(it,el,mine){var card=el||D.getElementById('qcard');if(!card)return false;
  card.setAttribute('aria-busy','true');

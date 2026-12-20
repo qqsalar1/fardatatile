@@ -41,6 +41,9 @@ def local(path):
 
 
 conf_site = None
+QUOTED = []
+try: SITE_ORIGIN = json.load(open(os.path.join(os.path.dirname(HERE), 'config.json')))['site'].rstrip('/')
+except (OSError, ValueError, KeyError): SITE_ORIGIN = 'https://fardatatile.ir'
 pages = 0
 ids_by_page = {}
 anchors = []
@@ -69,6 +72,14 @@ for dp, dn, fn in os.walk(OUT):
             if ('/assets/style.css' in u or '/assets/app.js' in u) and '?v=' not in u: errs.append(f'{rel}: {u} has no cache-busting version')
         html_txt = open(fp, encoding='utf-8').read()
         if 'void 0' in html_txt: errs.append(f'{rel}: contains void 0')
+        # regression 2026-12-20: a space before «،» in headings/titles (h1 was «شیراز ، دوشنبه» when the day word was empty)
+        for m in re.finditer(r'<(h1|h2|title)[^>]*>(.*?)</\1>', html_txt, re.S):
+            vis = re.sub(r'<[^>]+>', '', m.group(2))
+            bare = re.sub(r'<span class="rel"[^>]*>.*?</span>', '', m.group(2)); bare = re.sub(r'<[^>]+>', '', bare)
+            if re.search(r'\s،', vis) or re.search(r'\s،', bare): errs.append(f'{rel}: space before «،» in <{m.group(1)}>: {vis.strip()[:60]}')
+        if '<q>«' in html_txt: QUOTED.append(rel)
+        og = p.og.get('og:image') or ''
+        if og.startswith(SITE_ORIGIN) and not local(urllib.parse.urlparse(og).path): errs.append(f'{rel}: og:image {og} does not exist in the build')
 for rel, u in anchors:
     path, frag = u.split('#', 1)
     target = '/' + os.path.relpath(local(path or rel), OUT).replace(os.sep, '/')
@@ -114,9 +125,29 @@ try:
 except F.DataError as e:
     errs += ['status.json: ' + x for x in e.errors]
 st = json.load(open(os.path.join(OUT, 'data', 'st.json'), encoding='utf-8'))
+def st_nx_ok():
+    nx = st.get('nx')
+    return bool(nx) and len(nx.get('p', [])) == len(st['p']) and len(nx.get('c', [])) == len(st['c'])
 if len(st['p']) != len(idx['p']) or len(st['c']) != len(idx['c']): errs.append('st.json: wrong number of provinces/counties')
 for row in st['p'] + st['c']:
     if len(row) != 3: errs.append('st.json: each place needs 3 categories'); break
+# regression 2026-12-20: pages write «» around quotes themselves, so <q> must not add browser quotes too («««…»»»)
+css = open(os.path.join(OUT, 'assets', 'style.css'), encoding='utf-8').read()
+if QUOTED and not re.search(r'(^|[}\s,])q\s*\{[^}]*quotes\s*:\s*none', css): errs.append(f'style.css: <q> has no "quotes:none" but {len(QUOTED)} pages write «» inside <q> (double quotes)')
+# regression 2026-12-20: announcements that start the day after forDate (e.g. a national holiday) were dropped from the site
+sj = json.load(open(os.path.join(OUT, 'data', 'status.json'), encoding='utf-8'))
+up = sj.get('upcoming', [])
+if any(e.get('validFrom', '') > sj['forDate'] for e in sj['entries']): errs.append('status.json: an entry that starts after forDate is applied to forDate')
+nxt = F.jstr(F.jdate(sj['forDate']) + __import__('datetime').timedelta(days=1))
+home = open(os.path.join(OUT, 'index.html'), encoding='utf-8').read()
+for e in up:
+    if e['url'] not in home: errs.append(f'home: upcoming announcement {e["url"]} ({e["category"]}, from {e["validFrom"]}) is not listed')
+if any(e['validFrom'] == nxt for e in up):
+    if 'id="pasfarda"' not in home: errs.append(f'home: announcements start on {nxt} but there is no «پس‌فردا» note')
+    if not st_nx_ok(): errs.append('st.json: no "nx" (next-day states) although announcements start the day after forDate')
+    for pp in ('ostan',):
+        any_p = next((os.path.join(dp, 'index.html') for dp, dn, fn in os.walk(os.path.join(OUT, pp)) if 'index.html' in fn), None)
+        if any_p and 'id="pasfarda"' not in open(any_p, encoding='utf-8').read(): errs.append(f'{any_p}: no «پس‌فردا» block')
 # village chunks: no exact duplicates
 for f in sorted(os.listdir(os.path.join(OUT, 'data', 'v'))):
     s = open(os.path.join(OUT, 'data', 'v', f), encoding='utf-8').read()
