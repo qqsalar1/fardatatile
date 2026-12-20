@@ -6,9 +6,9 @@
    Precedence: county > province-level; among province/provinces/national the newest publishedAt wins; same time → province > provinces > national.
    sitegen/publish.sh validates this file and stops (exit 2, clear message) on bad data. */
 window.FT_STATUS = {
- "updated": "Sun 2026-12-20 9:04 PM (UTC+03:30)",
+ "updated": "Sun 2026-12-20 9:14 PM (UTC+03:30)",
  "forDate": "1405-09-30",
- "checkedAt": "Sun 2026-12-20 9:04 PM (UTC+03:30)",
+ "checkedAt": "Sun 2026-12-20 9:14 PM (UTC+03:30)",
  "entries": [
   {
    "scope": "provinces",
@@ -242,15 +242,15 @@ window.FT_STATUS = {
   {
    "scope": "national",
    "category": "schools",
-   "state": "remote",
-   "detail": "سه‌شنبه ۱ دی آموزش در سراسر کشور مجازی و با دو ساعت تأخیر.",
+   "state": "closed",
+   "detail": "سه‌شنبه ۱ دی همه‌ی مدارس کشور تعطیل؛ آموزش مجازی هم برگزار نمی‌شود (جایگزین اعلام قبلی «مجازی با دو ساعت تأخیر»).",
    "reason": "صرفه‌جویی در مصرف انرژی",
    "sourceType": "official",
    "outlet": "خبرگزاری تسنیم",
-   "announcer": "هیئت وزیران",
-   "text": "شعب کشیک بانک‌ها، مراکز خدمات‌رسانی و انتظامی به فعالیت خود ادامه می‌دهند و آموزش نیز به‌صورت مجازی با دو ساعت تاخیر برقرار خواهد بود.",
-   "url": "https://www.tasnimnews.ir/fa/news/1405/09/29/3777409/",
-   "publishedAt": "Sun 2026-12-20 4:01 PM (UTC+03:30)",
+   "announcer": "سخنگوی وزارت آموزش و پرورش (علی فرهادی)",
+   "text": "علی فرهادی سخنگوی وزارت آموزش و پرورش گفت: سه شنبه اول دی ماه مدارس تعطیل است و فعالیت مجازی هم نخواهند داشت.",
+   "url": "https://www.tasnimnews.ir/fa/news/1405/09/29/3777707/",
+   "publishedAt": "Sun 2026-12-20 9:01 PM (UTC+03:30)",
    "validFrom": "1405-10-01",
    "validTo": "1405-10-01"
   }
