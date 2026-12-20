@@ -335,6 +335,58 @@ with sync_playwright() as p:
                 check('stale: home summary label not «فردا/امروز»', 'گذشته' in pg.locator('.rellabel').inner_text(), pg.locator('.rellabel').inner_text())
             c.close()
 
+    # ===== 5b. red states + «خبر فوری» (2026-12-20) =====
+    def is_red(rgb): return rgb[0] >= 150 and rgb[1] <= 120 and rgb[2] <= 120
+    for scheme in ('light', 'dark'):
+        c = ctx_for(390, 844, scheme); pg = new_page(c, 'red-' + scheme)
+        pg.goto(u('/'))
+        sj = pg.evaluate("fetch('/data/status.json',{cache:'no-store'}).then(r=>r.json())")
+        nxt_g = pg.locator('#fresh').get_attribute('data-forg')
+        rc = pg.locator('.chip.remote').first
+        if rc.count():
+            fg = parse_rgb(rc.evaluate('e=>getComputedStyle(e).color')); bd = parse_rgb(rc.evaluate('e=>getComputedStyle(e).borderTopColor'))
+            check(f'{scheme}: «غیرحضوری» chip is red', is_red(fg) and is_red(bd), f'color={fg} border={bd}')
+        cc = pg.locator('.chip.closed').first
+        if cc.count():
+            bg = parse_rgb(cc.evaluate('e=>getComputedStyle(e).backgroundColor')); fg = parse_rgb(cc.evaluate('e=>getComputedStyle(e).color'))
+            check(f'{scheme}: «تعطیل» chip is solid red with white text', is_red(bg) and fg == (255, 255, 255) and contrast(bg, fg) >= 4.5, f'bg={bg} fg={fg}')
+        hl = pg.locator('#kholase .hl.remote, #kholase .hl.closed, #pasfarda .hl').first
+        if hl.count():
+            fg = parse_rgb(hl.evaluate('e=>getComputedStyle(e).color')); fw = int(hl.evaluate('e=>getComputedStyle(e).fontWeight'))
+            check(f'{scheme}: summary state words red + bold', is_red(fg) and fw >= 700, f'{fg} {fw}')
+        fd = sj['forDate']; up = sj.get('upcoming', [])
+        stj = pg.evaluate("fetch('/data/st.json',{cache:'no-store'}).then(r=>r.json())")
+        offc = [e for e in sj['entries'] if e['category'] == 'offices' and e['state'] == 'closed'] + \
+               ([1] if stj.get('nx') and any(row[2][0] == 'closed' for row in stj['nx']['p']) else [])
+        bk = pg.locator('.breaking:not([hidden])')
+        if offc:
+            ok = bk.count() > 0 and bk.first.is_visible()
+            check(f'{scheme}: «خبر فوری» box shown on home (offices closed)', ok, str(bk.count()))
+            if ok:
+                bg = parse_rgb(bk.first.evaluate('e=>getComputedStyle(e).backgroundColor'))
+                check(f'{scheme}: «خبر فوری» box is red with white text', is_red(bg) and contrast(bg, (255, 255, 255)) >= 4.5, str(bg))
+                txt = bk.first.inner_text()
+                check(f'{scheme}: «خبر فوری» box has label, scope and source', 'خبر فوری' in txt and 'تعطیل' in txt and bk.first.locator('a.bk-src').count() == 1, txt[:80])
+                bb = bk.first.bounding_box(); h1 = pg.locator('h1').first.bounding_box()
+                check(f'{scheme}: «خبر فوری» box is above the h1', bb['y'] < h1['y'])
+            sw = pg.evaluate('document.documentElement.scrollWidth'); check(f'{scheme}: no horizontal overflow at 390px with the box', sw <= 391, str(sw))
+            if scheme == 'light':
+                shot(pg, 'breaking-home-light')
+                pg.goto(u('/ostan/تهران/'))
+                check('«خبر فوری» on the Tehran province page', pg.locator('.breaking:not([hidden])').count() > 0)
+                pg.goto(u('/')); pg.locator('#q').fill('تهران'); pg.wait_for_selector('#qr.show [role=option]'); pg.keyboard.press('Enter')
+                pg.wait_for_selector('#qcard:not([hidden]) .qrow')
+                check('«خبر فوری» in the finder card', pg.locator('#qcard .breaking').count() > 0)
+        c.close()
+    c = ctx_for(360, 740); pg = new_page(c, 'red-360'); pg.goto(u('/'))
+    sw = pg.evaluate('document.documentElement.scrollWidth'); check('no horizontal overflow at 360px (home)', sw <= 361, str(sw)); c.close()
+    c = ctx_for(390, 844, ua='Mozilla/5.0 (Linux; Android 14) FardaTatileApp/1.0'); pg = new_page(c, 'red-app'); pg.goto(u('/'))
+    if pg.locator('.breaking').count():
+        bb = pg.locator('.breaking').first.bounding_box()
+        hd = pg.locator('header.top').bounding_box()
+        check('app mode: «خبر فوری» box visible below the header', pg.locator('.breaking').first.is_visible() and bb['y'] >= hd['y'] + hd['height'] - 1, f'{bb} {hd}')
+    c.close()
+
     # ===== 6. share feedback =====
     def share_case(name, init, perms=None, expect=''):
         c = ctx_for(393, 852, perms=perms); c.add_init_script(init); pg = new_page(c, 'share-' + name)

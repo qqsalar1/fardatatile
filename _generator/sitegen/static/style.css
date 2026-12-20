@@ -282,7 +282,7 @@ html[data-fresh="stale"] .stat .val{opacity:.75}
 .bk-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#b71c1c;font-weight:800;font-size:13px;border-radius:999px;padding:2px 12px 2px 10px;white-space:nowrap}
 .bk-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#e53935;animation:bkdot 1.2s ease-in-out infinite}
 .bk-day{font-weight:800}
-.bk-title{font-size:clamp(18px,4.6vw,22px);font-weight:800;line-height:1.6;margin:6px 0 2px!important}
+.bk-title{font-size:clamp(17px,4.4vw,22px);font-weight:800;line-height:1.6;margin:6px 0 2px!important}
 .bk-det{font-size:14px;line-height:1.8;opacity:.95}
 .bk-src{display:inline-flex;align-items:center;min-height:40px;color:#fff;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .bk-src:hover{color:#fff}

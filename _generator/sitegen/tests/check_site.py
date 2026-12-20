@@ -148,6 +148,21 @@ if any(e['validFrom'] == nxt for e in up):
     for pp in ('ostan',):
         any_p = next((os.path.join(dp, 'index.html') for dp, dn, fn in os.walk(os.path.join(OUT, pp)) if 'index.html' in fn), None)
         if any_p and 'id="pasfarda"' not in open(any_p, encoding='utf-8').read(): errs.append(f'{any_p}: no «پس‌فردا» block')
+# 2026-12-20: offices closed for forDate or the day after → red «خبر فوری» box on home + the province pages it covers
+def _covers(e, d): return e.get('validFrom', '') <= d <= e.get('validTo', '')
+offc = [e for e in sj['entries'] + up if e.get('category') == 'offices' and e.get('state') == 'closed' and (_covers(e, sj['forDate']) or _covers(e, nxt))]
+if offc:
+    if 'class="breaking"' not in home: errs.append('home: offices closed (forDate/next day) but no «خبر فوری» box')
+    elif home.index('class="breaking"') > home.index('<h1'): errs.append('home: «خبر فوری» box is not above the h1')
+    for e in offc:
+        for pn in F.provinces_of(e, idx['p'])[:3]:
+            fp = os.path.join(OUT, 'ostan', re.sub(r'\s+', '-', pn.strip()).replace('\u200c', '-'), 'index.html')
+            if os.path.exists(fp) and 'class="breaking"' not in open(fp, encoding='utf-8').read(): errs.append(f'{fp}: offices closed but no «خبر فوری» box')
+    if not st.get('bk'): errs.append('st.json: no "bk" (breaking boxes for the finder card)')
+elif 'class="breaking"' in home: errs.append('home: «خبر فوری» box without an offices closure')
+# 2026-12-20: «غیرحضوری» must be red like «تعطیل» (was amber)
+rm = re.search(r':root\{[^}]*--remote:(#[0-9a-fA-F]{6})', css)
+if not rm or rm.group(1).lower() != '#c62828': errs.append(f'style.css: --remote is {rm and rm.group(1)}, expected red #c62828')
 # village chunks: no exact duplicates
 for f in sorted(os.listdir(os.path.join(OUT, 'data', 'v'))):
     s = open(os.path.join(OUT, 'data', 'v', f), encoding='utf-8').read()
