@@ -4,7 +4,7 @@
    publishedAt ('Mon 2026-12-14 2:21 PM (UTC+03:30)' or date-only '2026-12-15'), links (optional extra [{outlet,url}]).
    Rule (user, 2026-12-19): «اولویت حضوری» or similar non-committal wording = mode unannounced. Only an explicit statement sets inperson/online. */
 window.FT_EXAMS = {
- "checkedAt": "Sun 2026-12-20 2:05 PM (UTC+03:30)",
+ "checkedAt": "Sun 2026-12-20 2:17 PM (UTC+03:30)",
  "entries": [
   {"scope":"national","level":"schools","mode":"inperson","from":"","to":"","dates":"دی‌ماه، طبق برنامه‌ی هر مدرسه",
    "detail":"پایه‌های هفتم تا دوازدهم: امتحان داخلی با برنامه‌ی دبیران و شورای مدرسه؛ دوره‌ی ابتدایی: ارزشیابی معلم.",
