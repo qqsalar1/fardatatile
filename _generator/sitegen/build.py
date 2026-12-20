@@ -184,7 +184,7 @@ def datebar(label, d):
 def h8(b): return hashlib.sha1(b).hexdigest()[:10]
 VER = {}
 
-def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=None, fresh=True):
+def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=None, fresh=True, top=''):
     url = absu(path)
     ld = ''.join('<script type="application/ld+json">' + json.dumps(j, ensure_ascii=False) + '</script>' for j in (jsonld or []))
     cr = ''
@@ -218,7 +218,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=No
 <a class="skip" href="#main">رفتن به محتوای اصلی</a>
 <header class="top"><div class="wrap"><a class="logo" href="{ROOT}">{LOGO}<span>فردا تعطیله؟</span></a>
 <nav aria-label="منوی سایت"><a href="{ROOT}#ostan-ha">استان‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a><a href="{ROOT}ravesh/"><span class="lg">منابع و </span>روش کار</a></nav></div></header>
-<main class="wrap" id="main" tabindex="-1">{cr}{fresh_bar() if fresh else ""}{body}</main>
+<main class="wrap" id="main" tabindex="-1">{top}{cr}{fresh_bar() if fresh else ""}{body}</main>
 <footer><div class="wrap">
 <p>«فردا تعطیله؟» اطلاعیه‌های صریح نهادهای رسمی و خبرگزاری‌های معتبر را ثبت می‌کند. زیر هر وضعیت، منبع و متن اطلاعیه آمده است. «احتمال تعطیلی» ثبت نمی‌شود. تصمیم نهایی با اطلاعیه‌ی رسمی استان است.</p>
 <p>آخرین بررسی اخبار: {E(CHECKED_LABEL)} به وقت تهران.</p>
@@ -289,6 +289,54 @@ def next_block(prov, county):
 
 def headline(prov, county):
     return '، '.join(STATE_LONG[cat][state_of(prov, county, cat)[0]] for cat, _ in CATS)
+def hl_span(st, text_html):
+    """Closed / remote wording in running text: red + bold («۳۱ استان غیرحضوری»)."""
+    return f'<b class="hl {st}">{text_html}</b>' if st in ('closed', 'remote') else text_html
+def headline_html(prov, county):
+    out = []
+    for cat, _ in CATS:
+        st = state_of(prov, county, cat)[0]
+        out.append(hl_span(st, E(STATE_LONG[cat][st])))
+    return '، '.join(out)
+
+# ---------- «خبر فوری»: offices closed on forDate or the day after ----------
+OFF_DAYS = [(FOR, FOR_G, R, FOR_REL)] + ([(NEXT, NEXT_G, R2, NEXT_REL)] if NEXT_ON else [])
+def office_closures(prov, county):
+    """[(entry, first day it applies (Jalali), its Gregorian date, build-time day word)] for offices closed on forDate / the next day."""
+    out = {}
+    for day, g, res, rel in OFF_DAYS:
+        st, e = res.state_of(prov, county, 'offices')
+        if st == 'closed' and e['url'] not in out: out[e['url']] = (e, day, g, rel)
+    return list(out.values())
+def bk_scope(e, prov=None, county=None, provs=None):
+    if e.get('scope') == 'national': return 'همه‌ی ادارات و مراکز دولتی کشور'
+    if county and e.get('scope') in ('county', 'bakhsh'): return f'ادارات شهرستان {county}'
+    if provs is not None:
+        return f'ادارات استان {provs[0]}' if len(provs) == 1 else 'ادارات استان‌های ' + '، '.join(provs)
+    return f'ادارات استان {prov}'
+def bk_day(e, day):
+    vt = e.get('validTo') or day
+    return jlabel(day).rsplit(' ', 1)[0] + (f' تا {jshort(vt)}' if vt > day else '')
+def breaking_html(items):
+    """items: [(entry, day, g, rel, scope text)] → red «خبر فوری» boxes (hidden by app.js once their last day has passed)."""
+    h = ''
+    for e, day, g, rel, scope in items:
+        end = j2g(*jparse(max(e.get('validTo') or day, day))).isoformat()
+        det = e.get('detail') or ''
+        h += (f'<aside class="breaking" data-end="{end}" aria-label="خبر فوری: تعطیلی ادارات">'
+              f'<p class="bk-top"><span class="bk-pill">خبر فوری</span><span class="bk-day">{rel_span(" ", rel=rel, g=g.isoformat())}{E(bk_day(e, day))}</span></p>'
+              f'<p class="bk-title">{E(scope)} تعطیل است</p>'
+              + (f'<p class="bk-det">{E(fa_text(det))}</p>' if det else '')
+              + f'<a class="bk-src" href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع: {E(e.get("outlet", ""))}</a></aside>')
+    return f'<div class="bkwrap">{h}</div>' if h else ''
+def breaking_place(prov, county=None):
+    return breaking_html([(e, d, g, r, bk_scope(e, prov, county)) for e, d, g, r in office_closures(prov, county)])
+def breaking_home():
+    agg = {}
+    for pn in P:
+        for e, d, g, r in office_closures(pn, None):
+            a = agg.setdefault(e['url'], [e, d, g, r, []]); a[4].append(pn)
+    return breaking_html([(e, d, g, r, bk_scope(e, provs=ps)) for e, d, g, r, ps in agg.values()])
 
 ORG = {"@type": "Organization", "name": "فردا تعطیله؟", "url": SITE + '/'}
 def crumbs_ld(items):
@@ -419,7 +467,7 @@ def ex_line(prov):
 SKIP_SHARE = os.environ.get('FT_SKIP_SHARE') == '1'
 os.makedirs(os.path.join(OUT, 'share'), exist_ok=True)
 SLAB = {'closed': 'تعطیل', 'remote': 'غیرحضوری', 'open': 'حضوری/باز', 'none': 'اطلاعیه‌ای ثبت نشده', 'unknown': 'اطلاعیه‌ی تازه‌ای ثبت نشده'}
-COL = {'closed': ('#c62828', '#fdecec'), 'remote': ('#a15c00', '#fff4e0'), 'open': ('#1b7f3b', '#e8f6ec'), 'none': ('#5d6673', '#eef0f3'), 'unknown': ('#a15c00', '#eef0f3')}
+COL = {'closed': ('#ffffff', '#c62828'), 'remote': ('#c62828', '#fdecec'), 'open': ('#1b7f3b', '#e8f6ec'), 'none': ('#5d6673', '#eef0f3'), 'unknown': ('#a15c00', '#eef0f3')}
 if not SKIP_SHARE:
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     FONT_PATH = os.path.join(HERE, 'Vazirmatn-var.ttf')
@@ -461,7 +509,7 @@ def share_img(name, place_title, prov, county):
         d.text((W - 80, y), catfa, font=_font(38, 'Bold'), fill='#14171c', anchor='rm', direction='rtl', language='fa')
         lab = SLAB[st]; f = _font(34, 'ExtraBold')
         tw = d.textlength(lab, font=f, direction='rtl', language='fa')
-        x1 = W - 330; d.rounded_rectangle((x1 - tw - 44, y - 31, x1, y + 31), radius=31, fill=bg)
+        x1 = W - 330; d.rounded_rectangle((x1 - tw - 44, y - 31, x1, y + 31), radius=31, fill=bg, outline=('#c62828' if st == 'remote' else None), width=(3 if st == 'remote' else 0))
         d.text((x1 - 22, y), lab, font=f, fill=fg, anchor='rm', direction='rtl', language='fa')
         u = until_label(e) if st not in ('none', 'unknown') else ''
         if u: d.text((x1 - tw - 74, y), u, font=_font(30, 'Medium'), fill='#5d6673', anchor='rm', direction='rtl', language='fa')
@@ -517,8 +565,21 @@ _nx = {'forG': NEXT_G.isoformat(), 'for': NEXT_LABEL, 'forShort': NEXT_NOYEAR,
        'p': [[st_cell2(P[pi], None, cat) for cat, _ in CATS] for pi in range(len(P))],
        'c': [[st_cell2(P[pi], cn, cat) for cat, _ in CATS] for cn, pi in C]} if NEXT_ON else None
 _bn = sorted({bi for e in ENTRIES if e['scope'] == 'bakhsh' for bi, (bn, ci) in enumerate(B) if bn == e.get('bakhsh') and C[ci][0] == e.get('county') and P[C[ci][1]] == e['province']})
+# «خبر فوری» boxes for the finder card: one record per announcement, with the provinces (pp) and counties (cc) it applies to
+_bk = {}
+def _bk_add(e, d, g, pi=None, ci=None):
+    if e['url'] not in SRC_IX: SRC_IX[e['url']] = len(SRCS); SRCS.append([e.get('outlet', ''), e['url']])
+    r = _bk.setdefault(e['url'], {'g': g.isoformat(), 'end': j2g(*jparse(max(e.get('validTo') or d, d))).isoformat(), 'day': bk_day(e, d),
+                                  'nat': 1 if e.get('scope') == 'national' else 0, 'own': 1 if e.get('scope') in ('county', 'bakhsh') else 0,
+                                  'det': fa_text(e.get('detail') or ''), 's': SRC_IX[e['url']], 'pp': [], 'cc': []})
+    if pi is not None: r['pp'].append(pi)
+    if ci is not None: r['cc'].append(ci)
+for pi in range(len(P)):
+    for e, d, g, _r in office_closures(P[pi], None): _bk_add(e, d, g, pi=pi)
+for ci, (cn, pi) in enumerate(C):
+    for e, d, g, _r in office_closures(P[pi], cn): _bk_add(e, d, g, ci=ci)
 VER['st'] = dump({'checkedAt': UPDATED_ISO, 'forDate': FOR, 'forG': FOR_G.isoformat(), 'for': FOR_LABEL, 'forShort': FOR_NOYEAR, 'pimg': P_IMG,
-                  'cats': [c for _, c in CATS], 'lab': CHIP_FA, 'src': SRCS, 'p': _p, 'c': _c, 'bn': _bn, 'nx': _nx},
+                  'cats': [c for _, c in CATS], 'lab': CHIP_FA, 'src': SRCS, 'p': _p, 'c': _c, 'bn': _bn, 'nx': _nx, 'bk': list(_bk.values())},
                  'data/st.json', separators=(',', ':'))
 
 def place_table(first_col, rows_html, caption):
@@ -541,10 +602,23 @@ def tally_text(cat, catfa, so=None):
     if n == len(P): return f'{catfa}: برای هیچ استانی اطلاعیه‌ای ثبت نشده'
     if n: bits.append(f'برای {fa(n)} استان اطلاعیه‌ای ثبت نشده')
     return f'{catfa}: ' + '، '.join(bits)
+def tally_html(cat, catfa, so=None):
+    so = so or state_of
+    t = {}
+    for pi in range(len(P)):
+        s = so(P[pi], None, cat)[0]; t[s] = t.get(s, 0) + 1
+    bits = []
+    for s, w in (('closed', 'تعطیل'), ('remote', 'غیرحضوری'), ('open', 'حضوری/باز')):
+        if t.get(s): bits.append(hl_span(s, E(f'{fa(t[s])} استان {w}')))
+    n = t.get('none', 0) + t.get('unknown', 0)
+    if n == len(P): return E(f'{catfa}: برای هیچ استانی اطلاعیه‌ای ثبت نشده')
+    if n: bits.append(E(f'برای {fa(n)} استان اطلاعیه‌ای ثبت نشده'))
+    return E(catfa) + ': ' + '، '.join(bits)
+summary_html = '؛ '.join(tally_html(cat, cf) for cat, cf in CATS)
 summary = '؛ '.join(tally_text(cat, cf) for cat, cf in CATS)
 CAT_ORDER = {c: i for i, (c, _) in enumerate(CATS)}
-next_summary = '؛ '.join(tally_text(cat, cf, R2.state_of) for cat, cf in CATS) if NEXT_ON else ''
-NEXT_NOTE = (f'<div class="note nextnote" id="pasfarda"><b>{rel_span(" ", rel=NEXT_REL, g=NEXT_G.isoformat())}{E(NEXT_NOYEAR)}:</b> {E(next_summary)}. '
+next_summary = '؛ '.join(tally_html(cat, cf, R2.state_of) for cat, cf in CATS) if NEXT_ON else ''
+NEXT_NOTE = (f'<div class="note nextnote" id="pasfarda"><b>{rel_span(" ", rel=NEXT_REL, g=NEXT_G.isoformat())}{E(NEXT_NOYEAR)}:</b> {next_summary}. '
              + ''.join(f'<br><b>{dict(CATS)[e["category"]]}:</b> {E(fa_text(e["detail"]))}' for e in sorted(UPCOMING, key=lambda e: CAT_ORDER[e['category']])
                      if e['scope'] == 'national' and e['validFrom'] == NEXT and e.get('detail'))
              + f'<br><a href="#akhbar">متن و منبع اطلاعیه‌ها</a></div>') if NEXT_ON else ''
@@ -585,7 +659,7 @@ body = f'''<h1>فردا تعطیله؟</h1>
 <div class="finder" id="jostoju"><label for="q" class="flabel">وضعیت شهر یا شهرستان خودت را ببین</label>{search_box()}<div id="qcard" class="qcard" hidden></div></div>
 <p class="hint jsonly">اسم شهر، شهرستان، بخش یا استان را بنویس و از فهرست انتخاب کن (با کلیدهای جهت‌نما هم می‌شود)؛ برای روستاها، صفحه‌ی استان را باز کن.</p>
 <noscript><p class="hint">جست‌وجو به جاوااسکریپت نیاز دارد؛ استانت را از <a href="#ostan-ha">جدول استان‌ها</a> انتخاب کن.</p></noscript>
-<div class="note" id="kholase"><b>خلاصه‌ی <span class="rellabel">{REL_LABEL}</span>:</b> {E(summary)}. «غیرحضوری» یعنی آموزش در شاد ادامه دارد. «اطلاعیه‌ای ثبت نشده» به معنای باز بودن قطعی نیست.</div>
+<div class="note" id="kholase"><b>خلاصه‌ی <span class="rellabel">{REL_LABEL}</span>:</b> {summary_html}. «غیرحضوری» یعنی آموزش در شاد ادامه دارد. «اطلاعیه‌ای ثبت نشده» به معنای باز بودن قطعی نیست.</div>
 {NEXT_NOTE}<p class="intro">«فردا تعطیله؟» هر روز اطلاعیه‌های تعطیلی و غیرحضوری شدن مدارس، دانشگاه‌ها و ادارات را برای همه‌ی ۳۱ استان و ۴۴۸ شهرستان ایران جمع می‌کند. وضعیت هر جا با اسم اعلام‌کننده، متن اطلاعیه و لینک خبر آمده تا خودت بتوانی منبع را ببینی. اطلاعیه‌ها چند بار در روز، ظهر و عصر و شب، بررسی می‌شوند و صفحه‌ها به‌روز می‌شوند. اگر شهرت در جدول نیست، اسمش را در کادر جست‌وجو بنویس یا صفحه‌ی استانت را باز کن. برای روستاها هم وضعیت شهرستان همان روستا ملاک است، مگر بخش آن جداگانه اعلام شده باشد.</p>
 <h2 id="ostan-ha">وضعیت استان‌ها برای {FOR_SHORT}</h2>
 {place_table("استان", rows, f"وضعیت مدارس، دانشگاه‌ها و ادارات هر استان برای {FOR_LABEL}")}
@@ -593,7 +667,7 @@ body = f'''<h1>فردا تعطیله؟</h1>
 <h2 id="akhbar">آخرین اطلاعیه‌ها</h2><ul class="updates">{lat}</ul>
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(home_qas)}'''
 VER.setdefault('st', '')
-page(ROOT, title, desc, body, jsonld=[
+page(ROOT, title, desc, body, top=breaking_home(), jsonld=[
     {"@context": "https://schema.org", "@type": "WebSite", "name": "فردا تعطیله؟", "url": SITE + '/', "inLanguage": "fa-IR"},
     webpage_ld(title, ROOT, desc), faq_ld(home_qas)])
 
@@ -611,7 +685,7 @@ for pi in range(len(P)):
            (f'آیا دانشگاه‌های {pn} {DAYW}حضوری است؟', STATE_LONG['universities'][state_of(pn, None, 'universities')[0]] + f' ({FOR_LABEL}).'),
            (f'آیا ادارات {pn} {DAYW}تعطیل است؟', STATE_LONG['offices'][state_of(pn, None, 'offices')[0]] + f' ({FOR_LABEL}).')]
     body = f'''<h1>تعطیلی مدارس و ادارات استان {E(pn)}، {FOR_LABEL}</h1>
-<p class="sub">{E(hl)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
+<p class="sub">{headline_html(pn, None)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 <div class="answer">{cards}</div>
 {next_block(pn, None)}{share_btn(share_text("استان " + pn, pn, None), absu(purl(pi)), P_IMG[pi])}<button type="button" class="savebtn jsonly" data-t="p" data-i="{pi}" data-n="{E(pn)}">ذخیره به‌عنوان «شهر من»</button>
 {ex_box(pn)}
@@ -623,7 +697,7 @@ for pi in range(len(P)):
 <noscript><p class="hint">جست‌وجوی روستا به جاوااسکریپت نیاز دارد؛ شهرستانِ روستا را از جدول بالا باز کن.</p></noscript>
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(qas)}'''
     cr = [('فردا تعطیله؟', ROOT), (f'استان {pn}', purl(pi))]
-    page(purl(pi), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, purl(pi), desc), faq_ld(qas)], og=P_IMG[pi])
+    page(purl(pi), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, purl(pi), desc), faq_ld(qas)], og=P_IMG[pi], top=breaking_place(pn))
 
 # --- county pages ---
 for ci, (cn, pi) in enumerate(C):
@@ -632,7 +706,7 @@ for ci, (cn, pi) in enumerate(C):
     notes = bakhsh_notes(pn, cn)
     nh = ''
     if notes:
-        nh = '<h2 id="bakhsh-ha">اطلاعیه‌های بخش‌ها</h2><ul class="updates">' + '\n'.join(f'<li><b>بخش {E(e.get("bakhsh",""))}</b>، {dict(CATS)[e["category"]]}: {STATE_FA[e["state"]]}.{(" " + quote_html(e)) if quote_html(e) else ""} <a class="srcbig" href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع</a></li>' for e in notes) + '</ul>'
+        nh = '<h2 id="bakhsh-ha">اطلاعیه‌های بخش‌ها</h2><ul class="updates">' + '\n'.join(f'<li><b>بخش {E(e.get("bakhsh",""))}</b>، {dict(CATS)[e["category"]]}: {hl_span(e["state"], STATE_FA[e["state"]])}.{(" " + quote_html(e)) if quote_html(e) else ""} <a class="srcbig" href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع</a></li>' for e in notes) + '</ul>'
     cities = sorted(set(cities_of[ci]))
     bks = [B[b][0] for b in bakhsh_of[ci]]
     sib = sorted((c for c in counties_of[pi] if c != ci), key=lambda c: C[c][0])
@@ -647,7 +721,7 @@ for ci, (cn, pi) in enumerate(C):
            (f'آیا دانشگاه‌های {cn} {DAYW}حضوری است؟', STATE_LONG['universities'][state_of(pn, cn, 'universities')[0]] + f' ({FOR_LABEL}).')]
     whose = '' if own else f'<p class="hint">برای شهرستان {E(cn)} اطلاعیه‌ی جداگانه‌ای ثبت نشده؛ وضعیت‌های زیر مال استان {E(pn)} است.</p>'
     body = f'''<h1>تعطیلی مدارس {E(cn)}{rel_span("", lead=" ")}، {FOR_LABEL}</h1>
-<p class="sub">شهرستان {E(cn)}، استان <a href="{purl(pi)}">{E(pn)}</a>: {E(hl)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
+<p class="sub">شهرستان {E(cn)}، استان <a href="{purl(pi)}">{E(pn)}</a>: {headline_html(pn, cn)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 {whose}<div class="answer">{cards}</div>
 {next_block(pn, cn)}{share_btn(share_text(cn, pn, cn), absu(curl(ci)), CIMG)}<button type="button" class="savebtn jsonly" data-t="c" data-i="{ci}" data-n="{E(cn)}">ذخیره به‌عنوان «شهر من»</button>{nh}
 <h2 id="emtehanat">امتحانات نیمسال اول</h2><p>{E(ex_line(pn))}. <a href="{EX_URL}">جزئیات امتحانات</a></p>
@@ -657,7 +731,7 @@ for ci, (cn, pi) in enumerate(C):
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(qas)}
 <h2 id="digar">شهرستان‌های دیگر استان {E(pn)}</h2><div class="grid">{''.join(f'<a href="{curl(c)}">{E(C[c][0])}</a>' for c in sib)}</div>'''
     cr = [('فردا تعطیله؟', ROOT), (f'استان {pn}', purl(pi)), (f'شهرستان {cn}', curl(ci))]
-    page(curl(ci), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, curl(ci), desc), faq_ld(qas)], og=CIMG)
+    page(curl(ci), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, curl(ci), desc), faq_ld(qas)], og=CIMG, top=breaking_place(pn, cn))
 
 # --- exams page ---
 exrows = ''

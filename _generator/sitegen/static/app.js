@@ -49,6 +49,9 @@ function computeFresh(){if(!frEl)return;var forg=frEl.getAttribute('data-forg'),
  D.querySelectorAll('.rel').forEach(function(s){var w=relWord(s.getAttribute('data-g')||forg),pre=s.getAttribute('data-pre'),suf=s.getAttribute('data-suf');
   if(suf==null){var tr=/\s$/.test(s.textContent)||s.getAttribute('data-sp')==='1';if(tr)s.setAttribute('data-sp','1');suf=tr?' ':''}
   s.textContent=w?(pre||'')+w+suf:''});
+ // «خبر فوری» boxes disappear once their last day has passed
+ D.querySelectorAll('.breaking[data-end]').forEach(function(b){b.hidden=today>b.getAttribute('data-end')});
+ D.querySelectorAll('.bkwrap').forEach(function(w){w.hidden=!w.querySelector('.breaking:not([hidden])')});
  D.querySelectorAll('.rellabel').forEach(function(s){var short=forL.replace(/\s\S+$/,'');s.textContent=(rel?rel+' ('+short+')':forL)+(why==='past'?' (گذشته)':'')});
  // fix the day word in <title>, but never the site name «فردا تعطیله؟» itself
  if(built&&built!==rel){var re=new RegExp(built+' (?!تعطیله)');if(re.test(D.title))D.title=D.title.replace(re,rel?rel+' ':'')}}
@@ -118,9 +121,14 @@ function cardHtml(g,st,it,mine){var h='',txt='',url='',img='',lab=st.lab;
    '<button type="button" class="savebtn" data-t="'+(it.ci!=null?'c':'p')+'" data-i="'+(it.ci!=null?it.ci:it.pi)+'" data-n="'+esc(it.n)+'">ذخیره به‌عنوان «شهر من»</button>')+'</div>';
  var nx='';if(st.nx){var nc=it.ci!=null?st.nx.c[it.ci]:st.nx.p[it.pi],nw=FR.forg?(function(x){return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''})(dayDiff(st.nx.forG,tehranToday())):'';
   if(nc)nx='<div class="qsec qnext"><div class="qt">'+esc((nw?nw+'، ':'')+st.nx.forShort)+'</div>'+rowsHtml(st,nc)+'</div>'}
+ var bk='';(st.bk||[]).forEach(function(b){var on=it.ci!=null?(b.cc.indexOf(it.ci)>=0):(b.pp.indexOf(it.pi)>=0),today=tehranToday();if(!on||today>b.end)return;
+  var x=dayDiff(b.g,today),w=x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':'',s=st.src[b.s],pn=it.ci!=null?g.p[g.c[it.ci][1]][0]:g.p[it.pi][0],
+   sc=b.nat?'همه‌ی ادارات و مراکز دولتی کشور':(b.own&&it.ci!=null?'ادارات شهرستان '+g.c[it.ci][0]:'ادارات استان '+pn);
+  bk+='<div class="breaking" aria-label="خبر فوری: تعطیلی ادارات"><p class="bk-top"><span class="bk-pill">خبر فوری</span><span class="bk-day">'+esc((w?w+' ':'')+b.day)+'</span></p>'+
+   '<p class="bk-title">'+esc(sc)+' تعطیل است</p>'+(b.det?'<p class="bk-det">'+esc(b.det)+'</p>':'')+(s?'<a class="bk-src" href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="nofollow noopener">منبع: '+esc(s[0])+'</a>':'')+'</div>'});
  var warn=FR.level!=='fresh'?'<p class="qwarn">'+esc(FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':'ممکن است این اطلاعات کهنه باشد.')+'</p>':'';
  if(nx)h=h.replace(/(<a class="qmore")/,nx+'$1');
- return '<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+warn+h+acts}
+ return bk+'<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+warn+h+acts}
 function showCard(it,el,mine){var card=el||D.getElementById('qcard');if(!card)return false;
  card.setAttribute('aria-busy','true');
  Promise.all([loadGeo(),loadSt()]).then(function(r){card.innerHTML=cardHtml(r[0],r[1],it,mine);card.hidden=false;card.removeAttribute('aria-busy');prefetchShare(card);

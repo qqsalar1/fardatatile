@@ -2,10 +2,10 @@
 /* the site writes «» itself: no extra browser quotes around <q> (was ««…»») */
 q{quotes:none}q::before,q::after{content:none}
 :root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--mute:#5d6673;--line:#e3e6eb;--brand:#1f4fd6;--brand-ink:#fff;
---closed:#c62828;--closed-bg:#fdecec;--remote:#a15c00;--remote-bg:#fff4e0;--open:#1b7f3b;--open-bg:#e8f6ec;--none:#5d6673;--none-bg:#eef0f3;
+--closed:#c62828;--closed-bg:#fdecec;--remote:#c62828;--remote-bg:#fdecec;--amber:#a15c00;--amber-bg:#fff4e0;--closed-solid:#c62828;--open:#1b7f3b;--open-bg:#e8f6ec;--none:#5d6673;--none-bg:#eef0f3;
 --r:14px;--shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#161b22;--ink:#e8ebef;--mute:#98a2b0;--line:#262d37;--brand:#5b8cff;
---closed:#ff7b72;--closed-bg:#3a1416;--remote:#f2b65a;--remote-bg:#35260d;--open:#56d37f;--open-bg:#0f2e1a;--none:#98a2b0;--none-bg:#1f252e;--shadow:none}}
+--closed:#ff6b6b;--closed-bg:#3a1416;--remote:#ff6b6b;--remote-bg:#3a1416;--amber:#f2b65a;--amber-bg:#35260d;--closed-solid:#d32f2f;--open:#56d37f;--open-bg:#0f2e1a;--none:#98a2b0;--none-bg:#1f252e;--shadow:none}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:16px}
@@ -57,7 +57,7 @@ table.list tr:last-child td{border-bottom:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .grid a{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);font-size:15px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-size:14px}
-.note{background:var(--remote-bg);color:var(--ink);border-radius:var(--r);padding:12px 16px;font-size:14px;margin:18px 0}
+.note{background:var(--card);color:var(--ink);border-radius:var(--r);padding:12px 16px;font-size:14px;margin:18px 0}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
 .faq summary{cursor:pointer;font-weight:700}
 .updates li{margin-bottom:10px}
@@ -68,8 +68,8 @@ footer a{color:var(--mute);text-decoration:underline}
 .srcl{font-size:11px;color:var(--mute);margin-inline-start:6px}
 .pub{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
 html:not(.js) .search,html:not(.js) .jsonly{display:none}
-.stat.unknown{border-top:4px solid var(--remote)}.stat.unknown .val{color:var(--remote);font-size:18px}
-.chip.unknown{background:var(--none-bg);color:var(--remote);outline:1px dashed var(--remote)}
+.stat.unknown{border-top:4px solid var(--amber)}.stat.unknown .val{color:var(--amber);font-size:18px}
+.chip.unknown{background:var(--none-bg);color:var(--amber);outline:1px dashed var(--amber)}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
 @media (max-width:400px){table.list th,table.list td{padding:8px 6px}table.list{font-size:14px}.srcl{display:block;margin:0}header.top nav{gap:10px;font-size:13px}.logo{font-size:17px}}
 .faq summary h3{display:inline;font-size:inherit;margin:0;font-weight:700}.intro{font-size:15px}
@@ -111,7 +111,7 @@ header.top nav a:active,.logo:active{transform:scale(.96)}
 .answer .card{-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border-radius:20px}
 table.list th{background:transparent}
 .card,.faq details{border-radius:18px}
-.note{background:color-mix(in srgb,var(--remote-bg) 80%,transparent);border:1px solid var(--edge)}
+.note{background:var(--mat);border:1px solid var(--edge)}
 .grid a{border-radius:14px;transition:transform .15s}.grid a:active{transform:scale(.97)}
 .chip{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 footer{border-top-color:var(--edge)}
@@ -200,10 +200,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .ago{display:inline-block;unicode-bidi:isolate;direction:rtl}
 /* freshness warning */
 .fresh{margin:14px 0 6px;padding:12px 16px;border-radius:16px;font-size:15px;font-weight:700;line-height:1.8;border:1.5px solid}
-.fresh-aging{background:var(--remote-bg);color:var(--ink);border-color:var(--remote)}
+.fresh-aging{background:var(--amber-bg);color:var(--ink);border-color:var(--amber)}
 .fresh-stale{background:var(--closed-bg);color:var(--ink);border-color:var(--closed)}
 .fresh-stale::before,.fresh-aging::before{content:"⚠ ";color:var(--closed)}
-.fresh-aging::before{color:var(--remote)}
+.fresh-aging::before{color:var(--amber)}
 html[data-fresh="stale"] .stat .val,html[data-fresh="stale"] table.list .chip{opacity:.75}
 .qwarn{margin:0 0 8px;color:var(--closed);font-weight:700;font-size:14px}
 /* source links: ≈44px touch targets */
@@ -258,3 +258,39 @@ table.list td{vertical-align:middle}
 .nextday .ndet{font-size:13px;color:var(--mute);margin:-2px 0 8px}
 .nextnote{background:color-mix(in srgb,var(--brand) 9%,var(--card));border:1px solid color-mix(in srgb,var(--brand) 30%,transparent)}
 .qnext .qt::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-inline-end:6px;vertical-align:middle}
+
+/* ===== 2026-12-20: «تعطیل» and «غیرحضوری» in red, «خبر فوری» box for offices closures =====
+   تعطیل = solid red pill with white text; غیرحضوری = red text on light red with a red border. Both bold. */
+.chip.closed,.chip.remote{font-weight:800;font-size:12.5px}
+.chip.closed{background:var(--closed-solid);color:#fff;box-shadow:none;border:1.5px solid var(--closed-solid)}
+.chip.remote{background:var(--remote-bg);color:var(--remote);box-shadow:none;border:1.5px solid var(--remote)}
+.chip.open,.chip.none,.chip.unknown{border:1.5px solid transparent}
+.stat.closed,.stat.remote{border-top-width:5px}
+.stat.closed .val,.stat.remote .val{display:inline-block;font-weight:800;border-radius:12px;padding:0 14px;margin:6px 0 8px;line-height:1.7}
+.stat.closed .val{background:var(--closed-solid);color:#fff}
+.stat.remote .val{background:var(--remote-bg);color:var(--remote);border:2px solid var(--remote)}
+.hl.closed,.hl.remote{color:var(--closed);font-weight:800}
+.hl.remote{color:var(--remote)}
+html[data-fresh="stale"] .stat .val{opacity:.75}
+/* breaking-news box */
+.bkwrap{margin:14px 0 4px;display:grid;gap:10px}
+.breaking{position:relative;background:#c62828;color:#fff;border-radius:18px;padding:12px 16px 12px;border:1px solid #a51d1d;
+ box-shadow:0 10px 28px -12px rgba(198,40,40,.75),inset 0 1px 0 rgba(255,255,255,.18);overflow:hidden;animation:bkpulse 2.4s ease-in-out infinite;overflow-wrap:anywhere}
+.breaking[hidden],.bkwrap[hidden]{display:none}
+.breaking p{margin:0}
+.bk-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;font-weight:700}
+.bk-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#b71c1c;font-weight:800;font-size:13px;border-radius:999px;padding:2px 12px 2px 10px;white-space:nowrap}
+.bk-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#e53935;animation:bkdot 1.2s ease-in-out infinite}
+.bk-day{font-weight:800}
+.bk-title{font-size:clamp(18px,4.6vw,22px);font-weight:800;line-height:1.6;margin:6px 0 2px!important}
+.bk-det{font-size:14px;line-height:1.8;opacity:.95}
+.bk-src{display:inline-flex;align-items:center;min-height:40px;color:#fff;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.bk-src:hover{color:#fff}
+.breaking a:focus-visible{outline-color:#fff}
+@keyframes bkpulse{0%,100%{box-shadow:0 10px 28px -12px rgba(198,40,40,.75),0 0 0 0 rgba(229,57,53,.45),inset 0 1px 0 rgba(255,255,255,.18)}50%{box-shadow:0 10px 28px -12px rgba(198,40,40,.75),0 0 0 6px rgba(229,57,53,0),inset 0 1px 0 rgba(255,255,255,.18)}}
+@keyframes bkdot{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.breaking,.bk-pill::before{animation:none}}
+@media (prefers-color-scheme:dark){.breaking{background:#b71c1c;border-color:#e53935}}
+.qcard .breaking{margin:0 0 12px}
+@media (forced-colors:active){.breaking{border:2px solid CanvasText}.chip.closed,.chip.remote{border:1px solid CanvasText}}
+@media (prefers-contrast:more){.chip.closed,.chip.remote{outline:0}}
