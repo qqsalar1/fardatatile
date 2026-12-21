@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /_generator/
 Sitemap: https://fardatatile.ir/sitemap.xml
