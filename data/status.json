@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-21T13:04:00+03:30",
+ "checkedAt": "2026-12-21T13:36:00+03:30",
  "forDate": "1405-10-01",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national",
  "entries": [
