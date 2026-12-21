@@ -8,9 +8,9 @@
    applies ONLY to that university, overrides the national/province universities entry for it. KEEP still-valid university entries on every run (UPDATE.md «Universities»).
    sitegen/publish.sh validates this file and stops (exit 2, clear message) on bad data. */
 window.FT_STATUS = {
- "updated": "Mon 2026-12-21 6:08 PM (UTC+03:30)",
+ "updated": "Mon 2026-12-21 6:44 PM (UTC+03:30)",
  "forDate": "1405-10-01",
- "checkedAt": "Mon 2026-12-21 6:08 PM (UTC+03:30)",
+ "checkedAt": "Mon 2026-12-21 6:44 PM (UTC+03:30)",
  "entries": [
   {
    "scope": "province",
