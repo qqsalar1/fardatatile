@@ -167,6 +167,17 @@ def purl(pi): return f"{ROOT}ostan/{slug(P[pi])}/"
 def curl(ci):
     n, pi = C[ci]; return f"{ROOT}ostan/{slug(P[pi])}/{slug(n)}/"
 UNI_URL = ROOT + 'daneshgah/'
+ABOUT_URL = ROOT + 'darbare-ma/'
+REPORT_URL = ROOT + 'gozaresh/'
+def report_link(frm='', ctx=''):
+    """Link to the report page; az = the page the reader came from, n = the place/university it is about (prefilled in the form)."""
+    q = []
+    if frm and frm not in (REPORT_URL,) and not frm.endswith('404.html'): q.append('az=' + urllib.parse.quote(frm, safe='/'))
+    if ctx: q.append('n=' + urllib.parse.quote(ctx))
+    return REPORT_URL + ('?' + '&amp;'.join(q) if q else '')
+def report_line(frm, ctx):
+    return (f'<p class="rline"><span>اطلاعیه‌ای جا افتاده یا اشتباه است؟</span> '
+            f'<a class="rlink" href="{report_link(frm, ctx)}">گزارش مشکل</a></p>')
 def uurl(n): return f"{UNI_URL}#u-{slug(n)}"
 def absu(u): return SITE + u[len(ROOT)-1:] if u.startswith(ROOT) else u
 
@@ -203,7 +214,7 @@ def datebar(label, d):
 def h8(b): return hashlib.sha1(b).hexdigest()[:10]
 VER = {}
 
-def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=None, fresh=True, top=''):
+def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=None, fresh=True, top='', report_ctx=''):
     url = absu(path)
     ld = ''.join('<script type="application/ld+json">' + json.dumps(j, ensure_ascii=False) + '</script>' for j in (jsonld or []))
     cr = ''
@@ -236,12 +247,13 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=No
 <body>
 <a class="skip" href="#main">رفتن به محتوای اصلی</a>
 <header class="top"><div class="wrap"><a class="logo" href="{ROOT}">{LOGO}<span>فردا تعطیله؟</span></a>
-<nav aria-label="منوی سایت"><a class="nv-p" href="{ROOT}#ostan-ha">استان‌ها</a><a href="{UNI_URL}">دانشگاه‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a><a href="{ROOT}ravesh/"><span class="lg">منابع و </span>روش کار</a></nav></div></header>
+<nav aria-label="منوی سایت"><a class="nv-p" href="{ROOT}#ostan-ha">استان‌ها</a><a href="{UNI_URL}">دانشگاه‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a><a href="{ROOT}ravesh/"><span class="lg">منابع و </span>روش کار</a><a class="nv-w" href="{ABOUT_URL}">درباره‌ی ما</a></nav></div></header>
 <main class="wrap" id="main" tabindex="-1">{top}{cr}{fresh_bar() if fresh else ""}{body}</main>
 <footer><div class="wrap">
 <p>«فردا تعطیله؟» اطلاعیه‌های صریح نهادهای رسمی و خبرگزاری‌های معتبر را ثبت می‌کند. زیر هر وضعیت، منبع و متن اطلاعیه آمده است. «احتمال تعطیلی» ثبت نمی‌شود. تصمیم نهایی با اطلاعیه‌ی رسمی استان است.</p>
 <p>آخرین بررسی اخبار: {E(CHECKED_LABEL)} به وقت تهران.</p>
-<p>وضعیت‌ها برای {E(FOR_LABEL)} است. داده‌ی تقسیمات کشوری از مرکز آمار ایران است. <a href="{ROOT}ravesh/">روش کار</a></p>
+<p>وضعیت‌ها برای {E(FOR_LABEL)} است. داده‌ی تقسیمات کشوری از مرکز آمار ایران است.</p>
+<nav class="fnav" aria-label="پیوندهای پایین صفحه"><a href="{ABOUT_URL}">درباره‌ی ما</a><a href="{report_link(path, report_ctx)}">گزارش مشکل</a><a href="{ROOT}ravesh/">منابع و روش کار</a><a href="{UNI_URL}">دانشگاه‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a></nav>
 </div></footer>
 <script src="{ROOT}assets/app.js?v={VER['app.js']}" defer></script>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{"token": "3252ec9bb436408c944045039c5b5006"}}'></script><!-- End Cloudflare Web Analytics -->
@@ -811,6 +823,7 @@ for pi in range(len(P)):
 <p class="sub">{headline_html(pn, None)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 <div class="answer">{cards}</div>
 {next_block(pn, None)}{share_btn(share_text("استان " + pn, pn, None), absu(purl(pi)), P_IMG[pi])}<button type="button" class="savebtn jsonly" data-t="p" data-i="{pi}" data-n="{E(pn)}">ذخیره به‌عنوان «شهر من»</button>
+{report_line(purl(pi), "استان " + pn)}
 {compact_finder()}
 {uni_box(pn)}
 {ex_box(pn)}
@@ -822,7 +835,7 @@ for pi in range(len(P)):
 <noscript><p class="hint">جست‌وجوی روستا به جاوااسکریپت نیاز دارد؛ شهرستانِ روستا را از جدول بالا باز کن.</p></noscript>
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(qas)}'''
     cr = [('فردا تعطیله؟', ROOT), (f'استان {pn}', purl(pi))]
-    page(purl(pi), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, purl(pi), desc), faq_ld(qas)], og=P_IMG[pi], top=breaking_place(pn))
+    page(purl(pi), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, purl(pi), desc), faq_ld(qas)], og=P_IMG[pi], top=breaking_place(pn), report_ctx="استان " + pn)
 
 # --- county pages ---
 for ci, (cn, pi) in enumerate(C):
@@ -849,6 +862,7 @@ for ci, (cn, pi) in enumerate(C):
 <p class="sub">شهرستان {E(cn)}، استان <a href="{purl(pi)}">{E(pn)}</a>: {headline_html(pn, cn)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 {whose}<div class="answer">{cards}</div>
 {next_block(pn, cn)}{share_btn(share_text(cn, pn, cn), absu(curl(ci)), CIMG)}<button type="button" class="savebtn jsonly" data-t="c" data-i="{ci}" data-n="{E(cn)}">ذخیره به‌عنوان «شهر من»</button>
+{report_line(curl(ci), f"شهرستان {cn}، استان {pn}")}
 {compact_finder()}{nh}
 <h2 id="emtehanat">امتحانات نیمسال اول</h2><p>{E(ex_line(pn))}. <a href="{EX_URL}">جزئیات امتحانات</a></p>
 <h2 id="shahr-ha">شهرها و بخش‌های شهرستان {E(cn)}</h2>
@@ -857,7 +871,7 @@ for ci, (cn, pi) in enumerate(C):
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(qas)}
 <h2 id="digar">شهرستان‌های دیگر استان {E(pn)}</h2><div class="grid">{''.join(f'<a href="{curl(c)}">{E(C[c][0])}</a>' for c in sib)}</div>'''
     cr = [('فردا تعطیله؟', ROOT), (f'استان {pn}', purl(pi)), (f'شهرستان {cn}', curl(ci))]
-    page(curl(ci), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, curl(ci), desc), faq_ld(qas)], og=CIMG, top=breaking_place(pn, cn))
+    page(curl(ci), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, curl(ci), desc), faq_ld(qas)], og=CIMG, top=breaking_place(pn, cn), report_ctx=f"شهرستان {cn}، استان {pn}")
 
 
 # --- universities page (2026-12-21) ---
@@ -887,7 +901,8 @@ body = f"""<h1>وضعیت دانشگاه‌ها، {FOR_LABEL}</h1>
 <h2 id="ostani">دانشگاه‌های دولتی هر استان</h2>
 {''.join(f'<h3 class="uph">استان {E(pv)}</h3><div class="ugrid">' + ''.join(uni_card(n) for n in ns) + '</div>' for pv, ns in sorted(_byp.items(), key=lambda kv: P.index(kv[0]) if kv[0] in P else 99))}
 <p class="nores" id="unone" hidden>دانشگاهی با این اسم در فهرست نیست. وضعیت کلاس‌هایش طبق اطلاعیه‌ی استان یا کشوری است؛ استانش را در <a href="{ROOT}#jostoju">جست‌وجوی صفحه‌ی اصلی</a> پیدا کن.</p>
-<h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(uni_qas)}"""
+<h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(uni_qas)}
+{report_line(UNI_URL, "دانشگاه‌ها")}"""
 cr = [('فردا تعطیله؟', ROOT), ('دانشگاه‌ها', UNI_URL)]
 page(UNI_URL, title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, UNI_URL, desc), faq_ld(uni_qas)])
 
@@ -932,9 +947,71 @@ body = '''<h1>منابع و روش کار «فردا تعطیله؟»</h1>
 <p><b>کدام اطلاعیه ملاک است؟</b> اطلاعیه‌ی خودِ شهرستان بر اطلاعیه‌ی استان مقدم است. بین اطلاعیه‌های استانی، فهرست‌های چنداستانی و اطلاعیه‌های کشوری، تازه‌ترین اطلاعیه (بر اساس زمان انتشار) ملاک است؛ اگر هم‌زمان باشند، اطلاعیه‌ی خاص‌تر (استان، بعد فهرست چنداستانی، بعد کشوری) ملاک است.</p>
 <p><b>تقسیمات کشوری:</b> ۳۱ استان، ۴۴۸ شهرستان، ۱۰۹۹ بخش، ۱۳۵۴ شهر و حدود ۹۴ هزار روستا، از داده‌ی مرکز آمار ایران. روستاها اطلاعیه‌ی جداگانه ندارند و وضعیت شهرستانشان برایشان نشان داده می‌شود.</p>
 <p>اطلاعیه‌ای که بازه‌ی اعتبارش (مثلاً «تا پایان آذر») تمام شده، برای روزهای بعد تکرار نمی‌شود؛ آن روزها تا اطلاعیه‌ی تازه «اطلاعیه‌ی تازه‌ای ثبت نشده» نشان داده می‌شوند.</p>
-<p><b>گزارش اشتباه:</b> اگر اطلاعیه‌ای جا افتاده یا اشتباه ثبت شده، با لینک اطلاعیه در <a href="https://github.com/qqsalar1/fardatatile/issues" rel="noopener">صفحه‌ی گزارش مشکل</a> خبر بده. تصمیم نهایی با اطلاعیه‌ی رسمی استان است.</p></div>'''
+<p><b>گزارش اشتباه:</b> اگر اطلاعیه‌ای جا افتاده یا اشتباه ثبت شده، با لینک اطلاعیه در <a href="''' + report_link(ROOT + 'ravesh/') + '''">صفحه‌ی گزارش مشکل</a> خبر بده. تصمیم نهایی با اطلاعیه‌ی رسمی استان است.</p></div>'''
 cr = [('فردا تعطیله؟', ROOT), ('منابع و روش کار', ROOT + 'ravesh/')]
 page(ROOT + 'ravesh/', 'منابع و روش کار | فردا تعطیله؟', 'فردا تعطیله چطور وضعیت تعطیلی مدارس و ادارات را از اطلاعیه‌های نهادهای رسمی و خبرگزاری‌های معتبر جمع می‌کند.', body, crumbs=cr, jsonld=[crumbs_ld(cr)], fresh=False)
+
+# --- report page (/gozaresh/, 2026-12-21): form → email through FormSubmit (no server). Endpoint in config.json "report_endpoint". ---
+REPORT_EP = CONF.get('report_endpoint', '')
+REPORT_MAIL = CONF.get('report_mail', '')        # only used for the fallback mailto, assembled by app.js (not printed as text)
+RTYPES = ['اطلاعات اشتباه یا قدیمی', 'اطلاعیه‌ی جاافتاده', 'مشکل فنی سایت', 'پیشنهاد', 'سایر']
+_mu, _md = (REPORT_MAIL.split('@', 1) + [''])[:2] if REPORT_MAIL else ('', '')
+body = f"""<h1>گزارش مشکل</h1>
+<p class="sub">اطلاعیه‌ای جا افتاده، وضعیتی اشتباه یا قدیمی است، یا چیزی در سایت درست کار نمی‌کند؟ بنویس تا بررسی شود. اگر لینک اطلاعیه را داری، حتماً بگذار.</p>
+<form class="card rform" id="rform" method="POST" action="{E(REPORT_EP)}" accept-charset="UTF-8" novalidate data-mu="{E(_mu)}" data-md="{E(_md)}">
+<input type="hidden" name="_subject" value="گزارش مشکل — فردا تعطیله؟">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" name="_next" value="{SITE}{REPORT_URL}?ok=1">
+<input type="hidden" name="آمده از صفحه" id="r-from" value="">
+<div class="hp" aria-hidden="true"><label for="r-hp">این خانه را خالی بگذار</label><input type="text" name="_honey" id="r-hp" tabindex="-1" autocomplete="off"></div>
+<div class="fld"><label for="r-type">نوع مشکل</label>
+<select id="r-type" name="نوع مشکل" required>{''.join(f'<option>{E(t)}</option>' for t in RTYPES)}</select></div>
+<div class="fld"><label for="r-msg">متن <span class="req">(لازم)</span></label>
+<textarea id="r-msg" name="متن" rows="6" minlength="10" maxlength="2000" required placeholder="مثلاً: آموزش و پرورش استان … برای فردا اطلاعیه‌ی غیرحضوری داده که اینجا ثبت نشده."></textarea>
+<p class="fhint"><span id="r-cnt">۰</span> از ۲۰۰۰ حرف</p><p class="ferr" id="r-msg-err" hidden></p></div>
+<div class="fld"><label for="r-place">صفحه یا شهر مربوط</label>
+<input id="r-place" name="صفحه یا شهر" type="text" maxlength="150" autocomplete="off" placeholder="مثلاً شهرستان شیراز، استان فارس"></div>
+<div class="fld"><label for="r-src">لینک منبع <span class="opt">(اختیاری)</span></label>
+<input id="r-src" name="لینک منبع" type="url" inputmode="url" dir="ltr" maxlength="500" autocomplete="off" placeholder="https://…"><p class="ferr" id="r-src-err" hidden></p></div>
+<div class="fld"><label for="r-contact">ایمیل یا راه تماس <span class="opt">(اختیاری)</span></label>
+<input id="r-contact" name="راه تماس" type="text" dir="auto" maxlength="150" autocomplete="email" placeholder="اگر جواب می‌خواهی"></div>
+<button type="submit" class="rbtn" id="r-send">ارسال گزارش</button>
+<p class="fstatus" id="r-status" role="status" aria-live="polite" hidden></p>
+</form>
+<div class="card rdone" id="r-ok" hidden tabindex="-1"><p class="rdone-t">گزارشت رسید. ممنون!</p><p>بررسی می‌شود و اگر لازم باشد، وضعیت اصلاح می‌شود.</p><p><a href="{ROOT}">بازگشت به صفحه‌ی اصلی</a> · <a href="{REPORT_URL}" id="r-again">فرستادن گزارش دیگر</a></p></div>
+<div class="card rfail" id="r-fail" hidden tabindex="-1"><p class="rfail-t">ارسال انجام نشد</p>
+<p>ممکن است سرویس ارسال فرم از اینترنت تو در دسترس نباشد. متن زیر را کپی کن و با ایمیل بفرست؛ همان کار را می‌کند.</p>
+<textarea id="r-copytext" rows="7" readonly dir="auto"></textarea>
+<div class="rfail-b"><button type="button" class="rbtn" id="r-copy">کپی متن</button><a class="rbtn ghost" id="r-mail" href="#">فرستادن با ایمیل</a><button type="button" class="rbtn ghost" id="r-retry">تلاش دوباره</button></div></div>
+<p class="hint">گزارش فقط برای گرداننده‌ی سایت فرستاده می‌شود و جایی منتشر نمی‌شود. راه تماس اختیاری است. وضعیت‌ها فقط با اطلاعیه‌ی صریح و منبع معتبر عوض می‌شوند. درباره‌ی سایت در <a href="{ABOUT_URL}">درباره‌ی ما</a>.</p>"""
+cr = [('فردا تعطیله؟', ROOT), ('گزارش مشکل', REPORT_URL)]
+page(REPORT_URL, 'گزارش مشکل | فردا تعطیله؟', 'اطلاعیه‌ی جاافتاده، وضعیت اشتباه یا مشکل سایت «فردا تعطیله؟» را گزارش بده.', body, crumbs=cr, jsonld=[crumbs_ld(cr)], fresh=False)
+
+# --- about page (/darbare-ma/, 2026-12-21) ---
+ABOUT_TEXT = [
+    ('«فردا تعطیله؟» چیست؟', [
+        'یک جا برای اینکه بدانی فردا مدرسه، دانشگاه و اداره‌ی شهرت تعطیل است، غیرحضوری است یا اطلاعیه‌ای برایش نیامده. وضعیت هر ۳۱ استان و ۴۴۸ شهرستان، و دانشگاه‌هایی که اطلاعیه‌ی جداگانه می‌دهند، در یک صفحه‌ی ساده جمع شده است.']),
+    ('چرا ساخته شد؟', [
+        'هر بار هوا آلوده می‌شود، برف می‌آید یا برق کم می‌آید، خیلی از دانش‌آموزها، دانشجوها و خانواده‌ها تا دیروقت شب بین کانال‌ها و سایت‌های خبری دنبال یک جواب ساده می‌گردند: «فردا تعطیله؟». خبرها پراکنده‌اند، بعضی مال یک شهرستان‌اند و بعضی فقط گمانه‌زنی. این سایت ساخته شد تا آن جواب، با منبعش، در چند ثانیه پیدا شود.']),
+    ('اطلاعات از کجا می‌آید؟', [
+        'فقط اعلام صریح ثبت می‌شود: اطلاعیه‌های نهادهای رسمی مثل استانداری، مدیریت بحران، آموزش و پرورش و وزارت علوم، و گزارش خبرگزاری‌های معتبر. «احتمال تعطیلی» و شایعه ثبت نمی‌شود.',
+        'زیر هر وضعیت، منبع، اسم اعلام‌کننده و متن دقیق اطلاعیه آمده تا خودت هم بتوانی ببینی. «اطلاعیه‌ای ثبت نشده» یعنی تا آخرین بررسی اطلاعیه‌ی صریحی پیدا نشده؛ به معنای باز بودن نیست.',
+        'اخبار در طول روز و شب، به‌طور مرتب بررسی می‌شود و زمان آخرین بررسی بالای هر صفحه نوشته شده است. جزئیات بیشتر در صفحه‌ی منابع و روش کار.']),
+    ('مستقل', [
+        '«فردا تعطیله؟» به هیچ نهاد دولتی یا سازمانی وابسته نیست و تصمیمی درباره‌ی تعطیلی نمی‌گیرد؛ فقط اطلاعیه‌ها را کنار هم می‌گذارد. تصمیم نهایی همیشه با اطلاعیه‌ی رسمی استان است.']),
+    ('اپ اندروید', [
+        'نسخه‌ی اندروید «فردا تعطیله؟» هم آماده شده و به‌زودی در مایکت در دسترس است؛ همین اطلاعات، با «شهر من» و اشتراک‌گذاری سریع.']),
+]
+_ab = ''.join(f'<section class="card about"><h2>{E(h)}</h2>' + ''.join(f'<p>{E(t)}</p>' for t in ps) + '</section>' for h, ps in ABOUT_TEXT)
+body = f"""<h1>درباره‌ی ما</h1>
+<p class="sub">«فردا تعطیله؟» را برای همه‌ی کسانی ساختیم که شب‌های سرد و آلوده منتظر یک خبرند.</p>
+{_ab}
+<section class="card about"><h2>با ما در تماس باش</h2><p>اگر اطلاعیه‌ای جا افتاده، وضعیتی اشتباه است یا پیشنهادی داری، از صفحه‌ی <a href="{report_link(ABOUT_URL)}">گزارش مشکل</a> بنویس. هر گزارش خوانده می‌شود.</p>
+<p class="alinks"><a class="rbtn" href="{report_link(ABOUT_URL)}">گزارش مشکل</a><a class="rbtn ghost" href="{ROOT}ravesh/">منابع و روش کار</a></p></section>"""
+cr = [('فردا تعطیله؟', ROOT), ('درباره‌ی ما', ABOUT_URL)]
+page(ABOUT_URL, 'درباره‌ی ما | فردا تعطیله؟', '«فردا تعطیله؟» چیست، چرا ساخته شد و وضعیت تعطیلی مدارس، دانشگاه‌ها و ادارات را از کجا می‌آورد.', body, crumbs=cr,
+     jsonld=[crumbs_ld(cr), {"@context": "https://schema.org", "@type": "AboutPage", "name": "درباره‌ی فردا تعطیله؟", "url": absu(ABOUT_URL), "inLanguage": "fa-IR", "publisher": ORG}], fresh=False)
 
 # --- 404 ---
 SITEMAP_KEEP = list(SITEMAP)

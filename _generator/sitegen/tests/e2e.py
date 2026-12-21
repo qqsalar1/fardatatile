@@ -196,7 +196,7 @@ with sync_playwright() as p:
         for scheme in ('light', 'dark'):
             c = ctx_for(w, 860 if w < 1000 else 900, scheme, mobile=w < 1000)
             pg = new_page(c, f'layout-{w}-{scheme}')
-            for path in ('/', '/ostan/فارس/', '/ostan/فارس/شیراز/', '/emtehanat/', '/daneshgah/', '/ostan/تهران/'):
+            for path in ('/', '/ostan/فارس/', '/ostan/فارس/شیراز/', '/emtehanat/', '/daneshgah/', '/ostan/تهران/', '/gozaresh/', '/darbare-ma/'):
                 pg.goto(u(path)); pg.wait_for_timeout(150)
                 ov = pg.evaluate('document.scrollingElement.scrollWidth - window.innerWidth')
                 inner = pg.evaluate("[...document.querySelectorAll('.tw')].map(e=>e.scrollWidth-e.clientWidth).reduce((a,b)=>Math.max(a,b),0)")
@@ -507,9 +507,83 @@ with sync_playwright() as p:
     tb = pg.locator('.toast-new').bounding_box(); nb = pg.locator('nav.tabbar').bounding_box()
     check('app mode: new-data toast sits above the tab bar', tb['y'] + tb['height'] <= nb['y'] + 1, f"toast bottom {tb['y'] + tb['height']:.0f}, tabbar top {nb['y']:.0f}")
     c.close()
+
+    # ===== 9. report page (/gozaresh/) + about page (/darbare-ma/), 2026-12-21 — the form service is always mocked =====
+    FS_RE = re.compile(r'https://formsubmit\.co/.*')
+    AI_RE = re.compile(r'هوش\s*مصنوعی|(?<![A-Za-z])AI(?![A-Za-z])|artificial|ربات|Hark|chatgpt|gpt|مدل زبانی|خودکار', re.I)
+    c = ctx_for(390, 844); pg = new_page(c, 'report')
+    sent = []
+    def fs_ok(r):
+        sent.append(r.request.post_data or ''); r.fulfill(status=200, body='{"success":"true","message":"The form was submitted successfully."}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    pg.route(FS_RE, fs_ok)
+    pg.goto(u('/ostan/فارس/شیراز/'))
+    rl = pg.locator('.rline a.rlink')
+    check('county page: «گزارش مشکل» link → /gozaresh/ with context', rl.count() == 1 and '/gozaresh/?az=' in (rl.get_attribute('href') or ''))
+    check('footer: links to «درباره‌ی ما» and «گزارش مشکل»', pg.locator('footer .fnav a[href="/darbare-ma/"]').count() == 1 and pg.locator('footer .fnav a[href^="/gozaresh/"]').count() == 1)
+    rl.click(); pg.wait_for_load_state(); pg.wait_for_timeout(200)
+    check('report page opens from the county link', '/gozaresh/' in pg.url)
+    pv = pg.locator('#r-place').input_value()
+    check('report form: place prefilled from the page the reader came from', 'شیراز' in pv and 'فارس' in pv, pv)
+    check('report form: «آمده از صفحه» holds the source page', '/ostan/' in urllib.parse.unquote(pg.locator('#r-from').input_value()))
+    check('report form: 5 problem types', pg.locator('#r-type option').count() == 5)
+    check('report form: honeypot field exists and is not visible', pg.locator('input[name="_honey"]').count() == 1 and not pg.locator('input[name="_honey"]').is_visible())
+    check('report page: owner email not printed as visible text', '@' not in pg.locator('main').inner_text())
+    pg.locator('#r-send').click(); pg.wait_for_timeout(150)
+    check('validation: empty text → error, nothing sent', pg.locator('#r-msg-err').is_visible() and not sent)
+    pg.locator('#r-msg').fill('کوتاه'); pg.locator('#r-send').click(); pg.wait_for_timeout(150)
+    check('validation: too-short text → error', pg.locator('#r-msg-err').is_visible() and not sent)
+    pg.locator('#r-msg').fill('اطلاعیه‌ی آموزش و پرورش فارس برای فردا ثبت نشده است.'); pg.locator('#r-src').fill('mehrnews'); pg.locator('#r-send').click(); pg.wait_for_timeout(150)
+    check('validation: bad source link → error', pg.locator('#r-src-err').is_visible() and not sent)
+    check('validation: maxlength 2000 on the text', pg.locator('#r-msg').get_attribute('maxlength') == '2000')
+    pg.locator('#r-src').fill('https://www.mehrnews.com/news/1/'); pg.locator('#r-send').click()
+    pg.wait_for_selector('#r-ok:not([hidden])', timeout=5000)
+    body = json.loads(sent[0]) if sent else {}
+    check('submit: one request with the text, type, place and link', len(sent) == 1 and 'فارس' in body.get('متن', '') and body.get('لینک منبع', '').startswith('https://') and body.get('_honey') == '' and '_next' not in body, str(list(body))[:200])
+    check('submit: Persian success message', 'رسید' in pg.locator('#r-ok').inner_text())
+    shot(pg, 'gozaresh-ok')
+    # honeypot: a filled hidden field shows «success» but sends nothing
+    pg.evaluate("localStorage.removeItem('ft_rep_t')"); pg.goto(u('/gozaresh/')); sent.clear()
+    pg.locator('#r-msg').fill('این یک پیام اسپم آزمایشی است برای تست.'); pg.evaluate("document.getElementById('r-hp').value='spam'")
+    pg.locator('#r-send').click(); pg.wait_for_timeout(400)
+    check('honeypot filled → nothing sent', not sent and pg.locator('#r-ok').is_visible())
+    c.close()
+    # failure → copy/mailto fallback; button disabled while sending
+    for scheme in ('light', 'dark'):
+        c = ctx_for(360, 760, scheme); pg = new_page(c, 'report-fail-' + scheme)
+        def fs_fail(r):
+            r.fulfill(status=403, body='<html>Just a moment...</html>', content_type='text/html')
+        pg.route(FS_RE, fs_fail)
+        pg.goto(u('/gozaresh/?n=استان تهران'))
+        check(f'{scheme}: ?n= prefills the place', pg.locator('#r-place').input_value() == 'استان تهران')
+        pg.locator('#r-msg').fill('آزمایش خطا: سرویس ارسال در دسترس نیست و باید متن نشان داده شود.')
+        pg.evaluate("document.getElementById('r-send').addEventListener('click',()=>setTimeout(()=>{window.__dis=document.getElementById('r-send').disabled},0))")
+        pg.locator('#r-send').click(); pg.wait_for_selector('#r-fail:not([hidden])', timeout=5000)
+        check(f'{scheme}: send button was disabled while sending', pg.evaluate('window.__dis') is True)
+        check(f'{scheme}: failed send → message text + «کپی متن» + mailto', 'سرویس ارسال' in pg.locator('#r-copytext').input_value() and pg.locator('#r-copy').is_visible()
+              and (pg.locator('#r-mail').get_attribute('href') or '').startswith('mailto:'))
+        ov = pg.evaluate('document.scrollingElement.scrollWidth - window.innerWidth')
+        check(f'360/{scheme} report fallback: no horizontal overflow', ov <= 0, f'{ov}px')
+        pg.locator('#r-retry').click(); pg.wait_for_timeout(100)
+        check(f'{scheme}: «تلاش دوباره» brings the form back with the text kept', pg.locator('#rform').is_visible() and 'آزمایش خطا' in pg.locator('#r-msg').input_value())
+        c.close()
+    # about page: content, links, and no AI wording anywhere in it
+    c = ctx_for(390, 844); pg = new_page(c, 'about'); pg.goto(u('/darbare-ma/'))
+    html_src = pg.content(); txt = pg.locator('body').inner_text()
+    check('/darbare-ma/: has the about sections', pg.locator('section.about').count() >= 5 and 'مستقل' in txt and 'مایکت' in txt)
+    check('/darbare-ma/: links to the report page', pg.locator('main a[href^="/gozaresh/"]').count() >= 1)
+    m = AI_RE.search(re.sub(r'<script[\s\S]*?</script>', '', html_src))
+    check('/darbare-ma/: no AI / bot / automation wording', not m, m.group(0) if m else '')
+    pg.evaluate('scrollTo(0,0)'); shot(pg, 'darbare-ma-mobile')
+    c.close()
+    c = ctx_for(390, 844, ua='Mozilla/5.0 (Linux; Android 14) FardaTatileApp/1.0'); pg = new_page(c, 'report-app'); pg.goto(u('/gozaresh/'))
+    check('app mode: report page draws with the tab bar («روش کار» tab active)', pg.locator('nav.tabbar a.on').get_attribute('data-tab') == 'info' and pg.locator('#rform').is_visible())
+    sb = pg.locator('#r-send').bounding_box(); tbb = pg.locator('nav.tabbar').bounding_box()
+    pg.locator('#r-send').scroll_into_view_if_needed(); sb = pg.locator('#r-send').bounding_box()
+    check('app mode: send button not covered by the tab bar', sb['y'] + sb['height'] <= tbb['y'] + 1, f"btn bottom {sb['y'] + sb['height']:.0f}, tabbar top {tbb['y']:.0f}")
+    c.close()
     br.close()
 
-errs = [(l, e) for l, e in ERRORS if not (l == 'broken' and ('Failed to load resource' in e or '[fardatatile]' in e)) and not ('Failed to load resource' in e and '404' in e and l == 'pages')]
+errs = [(l, e) for l, e in ERRORS if not (l.startswith('report-fail') and ('Failed to load resource' in e or '[fardatatile]' in e)) and not (l == 'broken' and ('Failed to load resource' in e or '[fardatatile]' in e)) and not ('Failed to load resource' in e and '404' in e and l == 'pages')]
 check('no console errors on main paths', not errs, '; '.join(f'{l}: {e}' for l, e in errs)[:400])
 fails = [r for r in RESULTS if not r[1]]
 print(f'\n{len(RESULTS) - len(fails)}/{len(RESULTS)} checks passed')

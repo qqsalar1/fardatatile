@@ -243,11 +243,54 @@ if(SIG&&window.fetch){setInterval(function(){if(!D.hidden)poll()},POLL);
  if(/[?&]r=\d+/.test(location.search)&&history.replaceState){history.replaceState(null,'',location.pathname+location.hash)}
  window.__ftPoll=poll}
 
+// ---- report form (/gozaresh/): validation, honeypot, AJAX to the form service, copy/mailto fallback ----
+var rf=D.getElementById('rform');
+if(rf){
+ var $=function(i){return D.getElementById(i)},msg=$('r-msg'),place=$('r-place'),src=$('r-src'),cnt=$('r-cnt'),btn=$('r-send'),stEl=$('r-status'),okEl=$('r-ok'),failEl=$('r-fail');
+ var qs={};location.search.replace(/^\?/,'').split('&').forEach(function(kv){if(!kv)return;var i=kv.indexOf('=');var k=i<0?kv:kv.slice(0,i),v=i<0?'':kv.slice(i+1);try{qs[decodeURIComponent(k)]=decodeURIComponent(v.replace(/\+/g,' '))}catch(e){}});
+ var from=(qs.az&&qs.az.charAt(0)==='/'&&qs.az.charAt(1)!=='/')?qs.az.slice(0,200):'';
+ $('r-from').value=from?location.origin+from:(D.referrer&&D.referrer.indexOf(location.origin)===0?D.referrer.slice(0,300):'');
+ var ctx=String(qs.n||'').slice(0,150);
+ if(!ctx&&from){var parts=from.replace(/^\/|\/$/g,'').split('/');if(parts[0]==='ostan'&&parts[1]){ctx=(parts[2]?'شهرستان '+parts[2].replace(/-/g,' ')+'، ':'')+'استان '+parts[1].replace(/-/g,' ')}else if(from!==ROOT){ctx='صفحه‌ی '+from}}
+ if(ctx)place.value=ctx;
+ if(qs.ok==='1'){rf.hidden=true;okEl.hidden=false}
+ var mailto=function(body){var a=rf.getAttribute('data-mu'),b=rf.getAttribute('data-md');if(!a||!b)return '';return 'mailto:'+a+'@'+b+'?subject='+encodeURIComponent('گزارش مشکل — فردا تعطیله؟')+'&body='+encodeURIComponent(body.slice(0,1800))};
+ var count=function(){cnt.textContent=faNum(msg.value.length)};msg.addEventListener('input',function(){count();if($('r-msg-err').hidden===false&&msg.value.trim().length>=10)showErr('r-msg-err',msg,'')});count();
+ var showErr=function(id,el,t){var e=$(id);e.textContent=t;e.hidden=!t;el.setAttribute('aria-invalid',t?'true':'false');if(t)el.setAttribute('aria-describedby',id);else el.removeAttribute('aria-describedby')};
+ var setStatus=function(t,cls){stEl.textContent=t;stEl.className='fstatus'+(cls?' '+cls:'');stEl.hidden=!t};
+ var data=function(){var o={};Array.prototype.forEach.call(rf.elements,function(el){if(el.name&&el.type!=='submit')o[el.name]=String(el.value||'').trim()});return o};
+ var plain=function(o){return ['نوع مشکل: '+o['نوع مشکل'],'صفحه یا شهر: '+(o['صفحه یا شهر']||'—'),'لینک منبع: '+(o['لینک منبع']||'—'),'راه تماس: '+(o['راه تماس']||'—'),'آمده از: '+(o['آمده از صفحه']||'—'),'','متن:',o['متن']].join('\n')};
+ var busy=false;
+ var fail=function(o){rf.hidden=true;failEl.hidden=false;var t=plain(o);$('r-copytext').value=t;var m=mailto(t);var ma=$('r-mail');if(m){ma.href=m;ma.hidden=false}else ma.hidden=true;try{failEl.focus()}catch(e){}};
+ $('r-copy').addEventListener('click',function(){var ta=$('r-copytext'),b=this;var done=function(){b.textContent='کپی شد ✓';setTimeout(function(){b.textContent='کپی متن'},2500)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done,function(){ta.select();try{D.execCommand('copy');done()}catch(e){}})}else{ta.select();try{D.execCommand('copy');done()}catch(e){}}});
+ $('r-retry').addEventListener('click',function(){failEl.hidden=true;rf.hidden=false;setStatus('','');btn.focus()});
+ rf.addEventListener('submit',function(ev){ev.preventDefault();if(busy)return;
+  var m=msg.value.trim(),s=src.value.trim(),bad=false;
+  if(m.length<10){showErr('r-msg-err',msg,m?'متن خیلی کوتاه است؛ کمی بیشتر توضیح بده (حداقل ۱۰ حرف).':'متن گزارش را بنویس.');bad=true}else if(m.length>2000){showErr('r-msg-err',msg,'متن بیشتر از ۲۰۰۰ حرف است؛ کوتاه‌ترش کن.');bad=true}else showErr('r-msg-err',msg,'');
+  if(s&&!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(s)){showErr('r-src-err',src,'لینک باید با http:// یا https:// شروع شود.');bad=true}else showErr('r-src-err',src,'');
+  if(bad){setStatus('لطفاً خطاهای بالا را درست کن.','err');(msg.getAttribute('aria-invalid')==='true'?msg:src).focus();return}
+  var o=data();
+  if(o._honey){rf.hidden=true;okEl.hidden=false;return}   // spam bot: pretend success, send nothing
+  var last=0;try{last=+localStorage.getItem('ft_rep_t')||0}catch(e){}
+  if(Date.now()-last<30000){setStatus('همین الان یک گزارش فرستادی؛ چند ثانیه‌ی دیگر دوباره امتحان کن.','err');return}
+  delete o._next;
+  var ep=(rf.getAttribute('action')||'').replace('://formsubmit.co/','://formsubmit.co/ajax/');
+  busy=true;btn.disabled=true;btn.textContent='در حال ارسال…';setStatus('','');
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},20000);
+  fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(o),signal:ctl?ctl.signal:undefined})
+  .then(function(r){return r.json().catch(function(){return {success:false,message:'HTTP '+r.status}})})
+  .then(function(j){if(!(j&&(j.success===true||j.success==='true')))throw new Error((j&&j.message)||'failed');
+   try{localStorage.setItem('ft_rep_t',String(Date.now()))}catch(e){}
+   rf.reset();count();rf.hidden=true;okEl.hidden=false;try{okEl.focus()}catch(e){}})
+  .catch(function(e){if(window.console)console.warn('[fardatatile] report: '+(e&&e.message||e));fail(o)})
+  .then(function(){clearTimeout(tm);busy=false;btn.disabled=false;btn.textContent='ارسال گزارش'})});
+}
 // ---- app mode (Android app) ----
 if(/FardaTatileApp/.test(navigator.userAgent)){
  var ic={uni:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',exam:'<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
  var tabs=[['home','خانه',ROOT],['find','جست‌وجو',ROOT+'#jostoju'],['uni','دانشگاه',ROOT+'daneshgah/'],['exam','امتحانات',ROOT+'emtehanat/'],['info','روش کار',ROOT+'ravesh/']];
- var path=decodeURIComponent(location.pathname),act=path.indexOf(ROOT+'emtehanat/')===0?'exam':path.indexOf(ROOT+'ravesh/')===0?'info':path.indexOf(ROOT+'daneshgah/')===0?'uni':(location.hash==='#jostoju'?'find':'home');
+ var path=decodeURIComponent(location.pathname),act=path.indexOf(ROOT+'emtehanat/')===0?'exam':(path.indexOf(ROOT+'ravesh/')===0||path.indexOf(ROOT+'darbare-ma/')===0||path.indexOf(ROOT+'gozaresh/')===0)?'info':path.indexOf(ROOT+'daneshgah/')===0?'uni':(location.hash==='#jostoju'?'find':'home');
  var nav=D.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','منوی اصلی');
  nav.innerHTML=tabs.map(function(t){return '<a href="'+t[2]+'" data-tab="'+t[0]+'"'+(t[0]===act?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[t[0]]+'</svg><span>'+t[1]+'</span></a>'}).join('');
  D.body.appendChild(nav);

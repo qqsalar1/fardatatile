@@ -372,3 +372,45 @@ html.app .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
  .qchip,.qcl{flex:none;white-space:nowrap}
  .finder.hero{padding:14px 14px 12px}
 }
+
+/* ===== Report form (/gozaresh/) + about (/darbare-ma/) + footer links, 2026-12-21 ===== */
+header.top nav .nv-w{display:none}
+@media (min-width:860px){header.top nav .nv-w{display:inline-block}}
+.fnav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px}
+.fnav a{color:var(--ink);text-decoration:none;font-weight:600}
+.fnav a:hover{text-decoration:underline}
+.rline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--mute);margin:12px 0 0}
+.rlink{font-weight:700;color:var(--closed)}
+.rform{display:grid;gap:16px;margin:18px 0 12px;padding:20px;border-radius:22px;max-width:640px}
+.rform .fld{display:grid;gap:6px;min-width:0}
+.rform label{font-weight:700;font-size:15px}
+.rform .req{color:var(--closed);font-weight:600;font-size:13px}
+.rform .opt{color:var(--mute);font-weight:500;font-size:13px}
+.rform input,.rform select,.rform textarea,.rfail textarea{width:100%;max-width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;outline:none;-webkit-appearance:none;appearance:none}
+.rform textarea,.rfail textarea{resize:vertical;line-height:1.8;min-height:130px}
+.rform select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a93a0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-position:left 14px center;background-size:14px 14px;background-repeat:no-repeat;padding-inline-end:40px}
+.rform input:focus,.rform select:focus,.rform textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 20%,transparent)}
+.rform [aria-invalid="true"]{border-color:var(--closed)}
+.rform input[dir="ltr"]{text-align:left}
+.rform input[dir="ltr"]::placeholder{text-align:left}
+.fhint{margin:0;font-size:12px;color:var(--mute)}
+.ferr{margin:0;font-size:13px;color:var(--closed);font-weight:600}
+.fstatus{margin:0;font-size:14px;font-weight:600}.fstatus.err{color:var(--closed)}
+.hp{display:none!important}
+.rbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:10px 22px;border-radius:16px;border:0;font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--closed-solid);cursor:pointer;text-decoration:none;box-shadow:0 8px 20px -10px color-mix(in srgb,var(--closed-solid) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,opacity .2s}
+.rbtn:hover{text-decoration:none;filter:brightness(1.05)}
+.rbtn:active{transform:scale(.97)}
+.rbtn:disabled{opacity:.6;cursor:progress}
+.rbtn.ghost{background:var(--glass,rgba(255,255,255,.8));color:var(--ink);border:1px solid var(--edge,var(--line));box-shadow:inset 0 1px 0 var(--rim,rgba(255,255,255,.6));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.rform .rbtn{width:100%}
+.rdone,.rfail{margin:18px 0 12px;border-radius:22px;max-width:640px;padding:20px}
+.rdone{border-top:4px solid var(--open)}.rdone-t{font-size:20px;font-weight:800;color:var(--open);margin:0 0 6px}
+.rfail{border-top:4px solid var(--closed)}.rfail-t{font-size:19px;font-weight:800;color:var(--closed);margin:0 0 6px}
+.rfail-b{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.rfail-b .rbtn{flex:1 1 120px}
+.rdone:focus,.rfail:focus{outline:none}
+.about{margin:14px 0;border-radius:22px;padding:18px 20px}
+.about h2{margin:0 0 6px;font-size:19px}
+.about p{margin:0 0 10px;line-height:2}.about p:last-child{margin-bottom:0}
+.alinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px!important}.alinks .rbtn{flex:1 1 150px}
+@media (max-width:400px){.rform,.rdone,.rfail,.about{padding:16px 14px}}
+.rform[hidden],.rdone[hidden],.rfail[hidden],.ferr[hidden],.fstatus[hidden],.rbtn[hidden]{display:none!important}
