@@ -27,6 +27,7 @@ cp "$HERE"/static/app.js "$HERE"/static/style.css "$HERE"/static/Vazirmatn.woff2
    "$HERE"/static/og.png "$HERE"/static/apple-touch-icon.png "$HERE"/static/icon-192.png "$HERE"/static/icon-512.png "$HERE"/static/icon-maskable-512.png "$G/sitegen/static/"
 cp "$HERE"/tests/*.py "$G/sitegen/tests/"
 cp "$FT/status.js" "$FT/exams.js" "$G/"
+if [ -d "$FT/report-worker" ]; then mkdir -p "$G/report-worker"; cp "$FT"/report-worker/worker.js "$FT"/report-worker/README.md "$FT"/report-worker/deploy.sh "$G/report-worker/"; fi
 [ -f "$FT/UPDATE.md" ] && cp "$FT/UPDATE.md" "$G/UPDATE.md"
 cp "$FT_DATA"/ft-index.js "$FT_DATA"/ft-p[0-9][0-9].js "$G/ft_data/"
 cp "$HERE/README.md" "$REPO/README.md"

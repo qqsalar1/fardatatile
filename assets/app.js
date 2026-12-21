@@ -243,7 +243,7 @@ if(SIG&&window.fetch){setInterval(function(){if(!D.hidden)poll()},POLL);
  if(/[?&]r=\d+/.test(location.search)&&history.replaceState){history.replaceState(null,'',location.pathname+location.hash)}
  window.__ftPoll=poll}
 
-// ---- report form (/gozaresh/): validation, honeypot, AJAX to the form service, copy/mailto fallback ----
+// ---- report form (/gozaresh/): validation, honeypot, JSON POST to api.fardatatile.ir/report (Cloudflare Worker → email), copy/mailto fallback ----
 var rf=D.getElementById('rform');
 if(rf){
  var $=function(i){return D.getElementById(i)},msg=$('r-msg'),place=$('r-place'),src=$('r-src'),cnt=$('r-cnt'),btn=$('r-send'),stEl=$('r-status'),okEl=$('r-ok'),failEl=$('r-fail');
@@ -253,7 +253,7 @@ if(rf){
  var ctx=String(qs.n||'').slice(0,150);
  if(!ctx&&from){var parts=from.replace(/^\/|\/$/g,'').split('/');if(parts[0]==='ostan'&&parts[1]){ctx=(parts[2]?'شهرستان '+parts[2].replace(/-/g,' ')+'، ':'')+'استان '+parts[1].replace(/-/g,' ')}else if(from!==ROOT){ctx='صفحه‌ی '+from}}
  if(ctx)place.value=ctx;
- if(qs.ok==='1'){rf.hidden=true;okEl.hidden=false}
+ if(qs.ok==='1'){rf.hidden=true;okEl.hidden=false}else if(qs.err==='1'){$('r-err').hidden=false}
  var mailto=function(body){var a=rf.getAttribute('data-mu'),b=rf.getAttribute('data-md');if(!a||!b)return '';return 'mailto:'+a+'@'+b+'?subject='+encodeURIComponent('گزارش مشکل — فردا تعطیله؟')+'&body='+encodeURIComponent(body.slice(0,1800))};
  var count=function(){cnt.textContent=faNum(msg.value.length)};msg.addEventListener('input',function(){count();if($('r-msg-err').hidden===false&&msg.value.trim().length>=10)showErr('r-msg-err',msg,'')});count();
  var showErr=function(id,el,t){var e=$(id);e.textContent=t;e.hidden=!t;el.setAttribute('aria-invalid',t?'true':'false');if(t)el.setAttribute('aria-describedby',id);else el.removeAttribute('aria-describedby')};
@@ -274,8 +274,7 @@ if(rf){
   if(o._honey){rf.hidden=true;okEl.hidden=false;return}   // spam bot: pretend success, send nothing
   var last=0;try{last=+localStorage.getItem('ft_rep_t')||0}catch(e){}
   if(Date.now()-last<30000){setStatus('همین الان یک گزارش فرستادی؛ چند ثانیه‌ی دیگر دوباره امتحان کن.','err');return}
-  delete o._next;
-  var ep=(rf.getAttribute('action')||'').replace('://formsubmit.co/','://formsubmit.co/ajax/');
+  var ep=rf.getAttribute('action')||'';
   busy=true;btn.disabled=true;btn.textContent='در حال ارسال…';setStatus('','');
   var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},20000);
   fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(o),signal:ctl?ctl.signal:undefined})

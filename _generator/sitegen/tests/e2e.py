@@ -508,13 +508,13 @@ with sync_playwright() as p:
     check('app mode: new-data toast sits above the tab bar', tb['y'] + tb['height'] <= nb['y'] + 1, f"toast bottom {tb['y'] + tb['height']:.0f}, tabbar top {nb['y']:.0f}")
     c.close()
 
-    # ===== 9. report page (/gozaresh/) + about page (/darbare-ma/), 2026-12-21 — the form service is always mocked =====
-    FS_RE = re.compile(r'https://formsubmit\.co/.*')
+    # ===== 9. report page (/gozaresh/) + about page (/darbare-ma/), 2026-12-21 — the report endpoint (api.fardatatile.ir/report) is always mocked =====
+    FS_RE = re.compile(r'https://api\.fardatatile\.ir/report.*')
     AI_RE = re.compile(r'هوش\s*مصنوعی|(?<![A-Za-z])AI(?![A-Za-z])|artificial|ربات|Hark|chatgpt|gpt|مدل زبانی|خودکار', re.I)
     c = ctx_for(390, 844); pg = new_page(c, 'report')
     sent = []
     def fs_ok(r):
-        sent.append(r.request.post_data or ''); r.fulfill(status=200, body='{"success":"true","message":"The form was submitted successfully."}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+        sent.append(r.request.post_data or ''); r.fulfill(status=200, body='{"success":true}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
     pg.route(FS_RE, fs_ok)
     pg.goto(u('/ostan/فارس/شیراز/'))
     rl = pg.locator('.rline a.rlink')
@@ -538,7 +538,7 @@ with sync_playwright() as p:
     pg.locator('#r-src').fill('https://www.mehrnews.com/news/1/'); pg.locator('#r-send').click()
     pg.wait_for_selector('#r-ok:not([hidden])', timeout=5000)
     body = json.loads(sent[0]) if sent else {}
-    check('submit: one request with the text, type, place and link', len(sent) == 1 and 'فارس' in body.get('متن', '') and body.get('لینک منبع', '').startswith('https://') and body.get('_honey') == '' and '_next' not in body, str(list(body))[:200])
+    check('submit: one request with the text, type, place and link', len(sent) == 1 and 'فارس' in body.get('متن', '') and body.get('لینک منبع', '').startswith('https://') and body.get('_honey') == '', str(list(body))[:200])
     check('submit: Persian success message', 'رسید' in pg.locator('#r-ok').inner_text())
     shot(pg, 'gozaresh-ok')
     # honeypot: a filled hidden field shows «success» but sends nothing

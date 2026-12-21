@@ -414,3 +414,4 @@ header.top nav .nv-w{display:none}
 .alinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px!important}.alinks .rbtn{flex:1 1 150px}
 @media (max-width:400px){.rform,.rdone,.rfail,.about{padding:16px 14px}}
 .rform[hidden],.rdone[hidden],.rfail[hidden],.ferr[hidden],.fstatus[hidden],.rbtn[hidden]{display:none!important}
+.rnote{border-top:4px solid var(--closed);color:var(--closed);font-weight:700;max-width:640px;margin:18px 0 0}.rnote[hidden]{display:none}

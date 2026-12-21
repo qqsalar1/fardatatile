@@ -951,7 +951,7 @@ body = '''<h1>منابع و روش کار «فردا تعطیله؟»</h1>
 cr = [('فردا تعطیله؟', ROOT), ('منابع و روش کار', ROOT + 'ravesh/')]
 page(ROOT + 'ravesh/', 'منابع و روش کار | فردا تعطیله؟', 'فردا تعطیله چطور وضعیت تعطیلی مدارس و ادارات را از اطلاعیه‌های نهادهای رسمی و خبرگزاری‌های معتبر جمع می‌کند.', body, crumbs=cr, jsonld=[crumbs_ld(cr)], fresh=False)
 
-# --- report page (/gozaresh/, 2026-12-21): form → email through FormSubmit (no server). Endpoint in config.json "report_endpoint". ---
+# --- report page (/gozaresh/, 2026-12-21): form → email through the Cloudflare Worker in ft/report-worker (api.fardatatile.ir/report). Endpoint in config.json "report_endpoint". ---
 REPORT_EP = CONF.get('report_endpoint', '')
 REPORT_MAIL = CONF.get('report_mail', '')        # only used for the fallback mailto, assembled by app.js (not printed as text)
 RTYPES = ['اطلاعات اشتباه یا قدیمی', 'اطلاعیه‌ی جاافتاده', 'مشکل فنی سایت', 'پیشنهاد', 'سایر']
@@ -959,10 +959,6 @@ _mu, _md = (REPORT_MAIL.split('@', 1) + [''])[:2] if REPORT_MAIL else ('', '')
 body = f"""<h1>گزارش مشکل</h1>
 <p class="sub">اطلاعیه‌ای جا افتاده، وضعیتی اشتباه یا قدیمی است، یا چیزی در سایت درست کار نمی‌کند؟ بنویس تا بررسی شود. اگر لینک اطلاعیه را داری، حتماً بگذار.</p>
 <form class="card rform" id="rform" method="POST" action="{E(REPORT_EP)}" accept-charset="UTF-8" novalidate data-mu="{E(_mu)}" data-md="{E(_md)}">
-<input type="hidden" name="_subject" value="گزارش مشکل — فردا تعطیله؟">
-<input type="hidden" name="_template" value="table">
-<input type="hidden" name="_captcha" value="false">
-<input type="hidden" name="_next" value="{SITE}{REPORT_URL}?ok=1">
 <input type="hidden" name="آمده از صفحه" id="r-from" value="">
 <div class="hp" aria-hidden="true"><label for="r-hp">این خانه را خالی بگذار</label><input type="text" name="_honey" id="r-hp" tabindex="-1" autocomplete="off"></div>
 <div class="fld"><label for="r-type">نوع مشکل</label>
@@ -979,6 +975,7 @@ body = f"""<h1>گزارش مشکل</h1>
 <button type="submit" class="rbtn" id="r-send">ارسال گزارش</button>
 <p class="fstatus" id="r-status" role="status" aria-live="polite" hidden></p>
 </form>
+<p class="card rnote" id="r-err" hidden>ارسال قبلی انجام نشد. لطفاً دوباره امتحان کن.</p>
 <div class="card rdone" id="r-ok" hidden tabindex="-1"><p class="rdone-t">گزارشت رسید. ممنون!</p><p>بررسی می‌شود و اگر لازم باشد، وضعیت اصلاح می‌شود.</p><p><a href="{ROOT}">بازگشت به صفحه‌ی اصلی</a> · <a href="{REPORT_URL}" id="r-again">فرستادن گزارش دیگر</a></p></div>
 <div class="card rfail" id="r-fail" hidden tabindex="-1"><p class="rfail-t">ارسال انجام نشد</p>
 <p>ممکن است سرویس ارسال فرم از اینترنت تو در دسترس نباشد. متن زیر را کپی کن و با ایمیل بفرست؛ همان کار را می‌کند.</p>
