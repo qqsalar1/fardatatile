@@ -151,5 +151,59 @@ class RealData(unittest.TestCase):
         F.validate_exams(F.nodeload(os.path.join(root, 'exams.js'), 'FT_EXAMS'), idx['p'])
 
 
+class Universities(unittest.TestCase):
+    """scope "university" (2026-12-21): applies only to that university, overrides the national universities entry for it."""
+    def uni(self, **kw):
+        e = ent(scope='university', university='دانشگاه صنعتی شریف', category='universities', state='open',
+                url='https://www.mehrnews.com/news/9/', publishedAt='Fri 2026-12-18 09:00 AM (UTC+03:30)')
+        e.pop('province', None); e.update(kw); return e
+
+    def test_valid_and_no_effect_on_province(self):
+        s = st(ent(scope='national', category='universities', state='remote'), self.uni())
+        self.assertEqual(F.validate_status(s, IDX, now=NOW), [])
+        R = F.Resolver(s['entries'], s['forDate'], IDX['p'])
+        self.assertEqual(R.state_of('تهران', None, 'universities')[0], 'remote')   # province untouched
+        self.assertEqual(R.uni_state('دانشگاه صنعتی شریف', 'universities', 'تهران')[:1], ('open',))
+        self.assertEqual(R.uni_state('دانشگاه صنعتی شریف', 'universities', 'تهران')[2], 'own')
+
+    def test_older_own_entry_still_wins_over_newer_national(self):
+        s = st(ent(scope='national', category='universities', state='remote', publishedAt='Sat 2026-12-19 10:00 AM (UTC+03:30)'), self.uni())
+        R = F.Resolver(s['entries'], s['forDate'], IDX['p'])
+        self.assertEqual(R.uni_state('دانشگاه صنعتی شریف', 'universities', 'تهران')[0], 'open')
+
+    def test_fallback_to_province_and_national(self):
+        s = st(ent(scope='national', category='universities', state='remote'), ent(province='تهران', category='universities', state='closed', url='https://www.isna.ir/news/5/', publishedAt='Fri 2026-12-18 10:00 AM (UTC+03:30)'))
+        R = F.Resolver(s['entries'], s['forDate'], IDX['p'])
+        self.assertEqual(R.uni_state('دانشگاه تهران', 'universities', 'تهران')[:1], ('closed',))   # its province's newer entry
+        self.assertEqual(R.uni_state('دانشگاه آزاد اسلامی', 'universities', None)[:1], ('remote',))  # nationwide system → national
+        self.assertEqual(R.uni_state('دانشگاه آزاد اسلامی', 'offices', None)[0], 'none')            # administration never falls back
+
+    def test_needs_name(self):
+        with self.assertRaises(F.DataError) as cm: F.validate_status(st(self.uni(university='')), IDX, now=NOW)
+        self.assertTrue(any('needs "university"' in x for x in cm.exception.errors))
+
+    def test_bad_category(self):
+        with self.assertRaises(F.DataError) as cm: F.validate_status(st(self.uni(category='schools')), IDX, now=NOW)
+        self.assertTrue(any('category' in x for x in cm.exception.errors))
+
+    def test_unknown_university_is_a_warning(self):
+        w = F.validate_status(st(self.uni(university='دانشگاه ناشناخته')), IDX, now=NOW)
+        self.assertTrue(any('not in the registry' in x for x in w))
+
+    def test_conflict_same_university(self):
+        with self.assertRaises(F.DataError) as cm:
+            F.validate_status(st(self.uni(), self.uni(url='https://www.isna.ir/news/7/', state='closed')), IDX, now=NOW)
+        self.assertTrue(any('conflict' in x for x in cm.exception.errors))
+
+    def test_same_url_classes_and_offices_ok(self):
+        self.assertEqual(F.validate_status(st(self.uni(), self.uni(category='offices', state='closed')), IDX, now=NOW), [])
+
+    def test_registry_provinces_exist(self):
+        real = F.nodeload(os.path.join(os.environ.get('FT_DATA', '/workspace/work/ft_data'), 'ft-index.js'), 'FT_INDEX')['p'] if os.path.exists(os.path.join(os.environ.get('FT_DATA', '/workspace/work/ft_data'), 'ft-index.js')) else None
+        if real:
+            self.assertEqual([u for u in F.UNIVERSITIES if u[1] and u[1] not in real], [])
+        self.assertEqual(len(F.UNI_NAMES), len(set(F.UNI_NAMES)))
+
+
 if __name__ == '__main__':
     unittest.main()

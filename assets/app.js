@@ -20,6 +20,7 @@ function loadGeo(){if(geoP)return geoP;geoP=getJSON(ROOT+'data/geo.json'+ver('ge
  g.c.forEach(function(c,ci){g.items.push({n:c[0],k:norm(c[0]),s:'شهرستان، استان '+g.p[c[1]][0],u:c[2],w:1,ci:ci})});
  g.t.forEach(function(t){var b=g.b[t[1]];if(!b)return;var ci=b[1],c=g.c[ci];if(!c)return;g.items.push({n:t[0],k:norm(t[0]),s:'شهر، شهرستان '+c[0],u:c[2],w:2,ci:ci})});
  g.b.forEach(function(b){var c=g.c[b[1]];if(!c)return;g.items.push({n:'بخش '+b[0],k:norm(b[0]),s:'بخش، شهرستان '+c[0],u:c[2],w:3,ci:b[1]})});
+ (g.u||[]).forEach(function(x,ui){var p=x[1]>=0&&g.p[x[1]];g.items.push({n:x[0],k:norm(x[0]+' '+(x[3]||'')),s:p?'دانشگاه، استان '+p[0]:'دانشگاه، سراسری (همه‌ی استان‌ها)',u:x[2],w:1.5,ui:ui})});
  return g}).catch(function(e){geoP=null;throw e});return geoP}
 function loadSt(){if(stP)return stP;stP=getJSON(ROOT+'data/st.json'+ver('st')).then(function(s){if(!s||!s.p||!s.c||!s.cats)throw new Error('st.json: bad format');return s}).catch(function(e){stP=null;throw e});return stP}
 function loadScript(src,check){return new Promise(function(res,rej){var s=D.createElement('script');s.src=src;s.async=true;
@@ -66,10 +67,10 @@ updAgo();setInterval(function(){updAgo();computeFresh()},60000);
 function toast(t,kind){var old=D.querySelector('.toast');if(old)old.remove();var d=D.createElement('div');d.className='toast'+(kind?' toast-'+kind:'');d.setAttribute('role',kind==='err'?'alert':'status');d.textContent=t;D.body.appendChild(d);setTimeout(function(){d.remove()},kind==='err'?6000:3000)}
 
 /* ---------- combobox search (WAI-ARIA combobox + listbox, aria-activedescendant) ---------- */
-function rank(items,q){var a=[],b=[];items.forEach(function(i){var x=i.k.indexOf(q);if(x===0)a.push(i);else if(x>0)b.push(i)});
+function rank(items,q){var a=[],b=[];items.forEach(function(i){var x=i.k.indexOf(q);if(x===0||(i.ui!=null&&x>0&&i.k.charAt(x-1)===' '))a.push(i);else if(x>0)b.push(i)});
  function srt(x,y){return x.w-y.w||x.k.length-y.k.length||(x.n<y.n?-1:x.n>y.n?1:0)}return a.sort(srt).concat(b.sort(srt))}
 function Combo(input,o){var box=D.getElementById(input.id+'r'),msg=D.getElementById(input.id+'m'),live=D.getElementById(input.id+'l');if(!box)return;
- var list=[],act=-1,t=null,seq=0,MAX=30;
+ var list=[],act=-1,t=null,seq=0,MAX=30,pend=false;
  function isOpen(){return box.classList.contains('show')}
  function open(v){box.classList.toggle('show',!!v&&list.length>0);input.setAttribute('aria-expanded',isOpen()?'true':'false');if(!isOpen())setAct(-1)}
  function opts(){return box.querySelectorAll('[role="option"]')}
@@ -79,25 +80,25 @@ function Combo(input,o){var box=D.getElementById(input.id+'r'),msg=D.getElementB
  function showMsg(h){if(!msg)return;msg.innerHTML=h||'';msg.hidden=!h}
  function render(items){list=items.slice(0,MAX);act=-1;input.removeAttribute('aria-activedescendant');
   box.innerHTML=list.map(function(it,ix){return '<a role="option" id="'+input.id+'o'+ix+'" aria-selected="false" tabindex="-1" href="'+esc(safeUrl(it.u))+'" data-ix="'+ix+'"><span class="on">'+esc(it.n)+'</span><small>'+esc(it.s)+(it.x?'<em>'+esc(it.x)+'</em>':'')+'</small></a>'}).join('')}
- function run(){var qv=norm(input.value),my=++seq;
+ function run(autoPick){pend=false;clearTimeout(t);var qv=norm(input.value),my=++seq;
   if(qv.length<2){render([]);open(false);showMsg('');if(!qv)say('');return}
   Promise.resolve().then(o.getItems).then(function(items){if(my!==seq)return;var r=rank(items,qv);
    if(!r.length){render([]);open(false);showMsg('<p class="nores"><b>چیزی پیدا نشد.</b> '+esc(o.empty)+'</p>');say('چیزی پیدا نشد');return}
-   showMsg('');render(r);open(true);say((r.length>MAX?'بیش از '+faNum(MAX):faNum(r.length))+' نتیجه. با کلیدهای بالا و پایین انتخاب کن و Enter بزن.')
+   showMsg('');render(r);if(autoPick===true){pick(0);return}open(true);say((r.length>MAX?'بیش از '+faNum(MAX):faNum(r.length))+' نتیجه. با کلیدهای بالا و پایین انتخاب کن و Enter بزن.')
   }).catch(function(err){if(my!==seq)return;if(window.console)console.warn('[fardatatile] '+(err&&err.message||err));render([]);open(false);
    showMsg('<p class="err">'+esc(o.errText)+'</p><button type="button" class="retry">تلاش دوباره</button>');say(o.errText)})}
  if(msg)msg.addEventListener('click',function(e){if(e.target.closest('.retry')){showMsg('<p class="loading">در حال تلاش دوباره…</p>');run()}});
- input.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,120)});
+ input.addEventListener('input',function(){clearTimeout(t);pend=true;t=setTimeout(run,120)});
  input.addEventListener('focus',function(){Promise.resolve().then(o.getItems).catch(noop);if(list.length&&norm(input.value).length>=2)open(true)});
  input.addEventListener('keydown',function(e){var n=list.length;
   if(e.key==='ArrowDown'||e.key==='Down'){if(!n)return;e.preventDefault();if(!isOpen())open(true);setAct(act<n-1?act+1:0)}
   else if(e.key==='ArrowUp'||e.key==='Up'){if(!n)return;e.preventDefault();if(!isOpen())open(true);setAct(act>0?act-1:n-1)}
-  else if(e.key==='Enter'){if(!n||!isOpen()){if(n){e.preventDefault();open(true)}return}e.preventDefault();pick(act>=0?act:0)}
+  else if(e.key==='Enter'){if(pend){e.preventDefault();run(true);return}if(!n||!isOpen()){if(n){e.preventDefault();open(true)}return}e.preventDefault();pick(act>=0?act:0)}
   else if(e.key==='Escape'||e.key==='Esc'){if(isOpen()){e.preventDefault();open(false)}else if(input.value){e.preventDefault();input.value='';run()}}});
  box.addEventListener('mousedown',function(e){e.preventDefault()});
  box.addEventListener('mousemove',function(e){var a=e.target.closest('[data-ix]');if(a){var i=+a.getAttribute('data-ix');if(i!==act)setAct(i)}});
  box.addEventListener('click',function(e){var a=e.target.closest('[data-ix]');if(!a)return;if(e.ctrlKey||e.metaKey||e.shiftKey||e.button===1)return;e.preventDefault();pick(+a.getAttribute('data-ix'))});
- function pick(i){var it=list[i];if(!it)return;open(false);o.onPick(it,input)}
+ function pick(i){var it=list[i];if(!it)return;clearTimeout(t);pend=false;seq++;open(false);o.onPick(it,input)}
  D.addEventListener('click',function(e){if(e.target!==input&&!box.contains(e.target))open(false)});
  input.addEventListener('blur',function(){setTimeout(function(){if(D.activeElement!==input)open(false)},150)});
  return {run:run}}
@@ -108,14 +109,28 @@ function setMy(v){try{v?localStorage.setItem('ft_my',JSON.stringify(v)):localSto
 function rowsHtml(st,cells){return (cells||[]).map(function(c,i){var s=c[2]!==''&&c[2]!=null?st.src[c[2]]:null,lab=st.lab[c[0]]||c[0];
  return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(lab)+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+
   (s?'<a class="srci" href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="nofollow noopener" aria-label="'+esc((c[0]==='unknown'?'اطلاعیه‌ی قبلی: ':'منبع: ')+s[0])+'">منبع: '+esc(s[0])+'</a>':'')+'</div>'}).join('')}
-function cardHtml(g,st,it,mine){var h='',txt='',url='',img='',lab=st.lab;
+var SC={c:'closed',r:'remote',o:'open',n:'none',u:'unknown'};
+function relW(g){var x=dayDiff(g,tehranToday());return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''}
+function stripHtml(st,code){if(!st.dy||!code||code.length<9)return '';var today=tehranToday(),cols='';
+ st.dy.g.forEach(function(g,d){if(g<today)return;var w=relW(g);cols+='<div class="dcol"><div class="dh">'+esc(w||'')+'<small>'+esc(st.dy.lab[d])+'</small></div>'+
+  [0,1,2].map(function(i){var s=SC[code.charAt(d*3+i)]||'none';if(s==='unknown')s='none';return '<div class="dc"><span class="dk">'+esc(st.cats[i])+'</span><span class="chip '+s+'">'+esc(s==='none'||s==='unknown'?'ثبت نشده':st.lab[s])+'</span></div>'}).join('')+'</div>'});
+ return cols?'<div class="qsec dstrip"><div class="qt">چند روز آینده</div><div class="dgrid">'+cols+'</div><p class="dnote">«ثبت نشده» یعنی هنوز اطلاعیه‌ای نیامده، نه باز بودن قطعی.</p></div>':''}
+function uniCardHtml(g,st,it){var x=g.u[it.ui],cells=st.u&&st.u[it.ui];if(!x||!cells)throw new Error('unknown university');var p=x[1]>=0?g.p[x[1]][0]:'',lab=st.lab,txt,url=location.origin+x[2];
+ var rows=cells.map(function(c,i){var s=c[2]!==''&&c[2]!=null?st.src[c[2]]:null,note=c[3]==='prov'?'طبق اطلاعیه‌ی '+(p?'استان/کشوری':'کشوری')+'؛ اطلاعیه‌ی جداگانه‌ای برای این دانشگاه ثبت نشده':c[3]==='own'?'اطلاعیه‌ی اختصاصی همین دانشگاه':'';
+  return '<div class="qrow"><span class="qcat">'+esc(st.ucats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(lab[c[0]]||c[0])+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+
+   (s?'<a class="srci" href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="nofollow noopener" aria-label="'+esc('منبع: '+s[0])+'">منبع: '+esc(s[0])+'</a>':'')+'</div>'+(note?'<p class="unote">'+esc(note)+'</p>':'')}).join('');
+ txt=x[0]+' برای '+st.forShort+': '+cells.map(function(c,i){return st.ucats[i]+': '+(lab[c[0]]||c[0])}).join('؛ ')+'.';
+ return '<div class="qfor">وضعیت برای '+esc(st.for)+'</div><div class="qhead"><b>'+esc(x[0])+'</b><small>'+esc(p?'استان '+p:'سراسری، همه‌ی واحدها')+'</small></div><div class="qsec">'+rows+'</div>'+
+  '<a class="qmore" href="'+esc(safeUrl(x[2]))+'">جزئیات و متن اطلاعیه ←</a><div class="qacts"><button type="button" class="sharebtn" data-text="'+esc(txt)+'" data-url="'+esc(url)+'" data-img="">اشتراک‌گذاری</button></div>'}
+function cardHtml(g,st,it,mine){if(it.ui!=null)return uniCardHtml(g,st,it);var h='',txt='',url='',img='',lab=st.lab;
  function line(cells){return cells.map(function(c,i){return st.cats[i]+': '+(lab[c[0]]||c[0])+(c[1]?' ('+c[1]+')':'')}).join('؛ ')}
  if(it.ci!=null){var c=g.c[it.ci];if(!c)throw new Error('unknown county');var pi=c[1];url=location.origin+c[2];img=st.pimg[pi];txt=c[0]+' برای '+st.forShort+': '+line(st.c[it.ci])+'.';
   h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>'+esc(it.n)+'</b><small>'+esc(it.s||('شهرستان، استان '+g.p[pi][0]))+'</small></div>'+
    '<div class="qsec"><div class="qt">شهرستان '+esc(c[0])+'</div>'+rowsHtml(st,st.c[it.ci])+'</div><div class="qsec"><div class="qt">استان '+esc(g.p[pi][0])+'</div>'+rowsHtml(st,st.p[pi])+'</div>'+
+   (mine&&st.dy?stripHtml(st,st.dy.c[it.ci]):'')+
    '<a class="qmore" href="'+esc(safeUrl(c[2]))+'">صفحه‌ی کامل شهرستان '+esc(c[0])+' ←</a>'}
  else{var p=g.p[it.pi];if(!p)throw new Error('unknown province');url=location.origin+p[1];img=st.pimg[it.pi];txt='استان '+p[0]+' برای '+st.forShort+': '+line(st.p[it.pi])+'.';
-  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>استان '+esc(p[0])+'</b></div><div class="qsec">'+rowsHtml(st,st.p[it.pi])+'</div><a class="qmore" href="'+esc(safeUrl(p[1]))+'">صفحه‌ی کامل استان '+esc(p[0])+' ←</a>'}
+  h='<div class="qhead">'+(mine?'<span class="mytag">شهر من</span>':'')+'<b>استان '+esc(p[0])+'</b></div><div class="qsec">'+rowsHtml(st,st.p[it.pi])+'</div>'+(mine&&st.dy?stripHtml(st,st.dy.p[it.pi]):'')+'<a class="qmore" href="'+esc(safeUrl(p[1]))+'">صفحه‌ی کامل استان '+esc(p[0])+' ←</a>'}
  var acts='<div class="qacts"><button type="button" class="sharebtn" data-text="'+esc(txt)+'" data-url="'+esc(url)+'" data-img="'+esc(img)+'">اشتراک‌گذاری</button>'+
   (mine?'<button type="button" class="linkbtn" data-act="chg">تغییر شهر</button><button type="button" class="linkbtn" data-act="del">حذف</button>':
    '<button type="button" class="savebtn" data-t="'+(it.ci!=null?'c':'p')+'" data-i="'+(it.ci!=null?it.ci:it.pi)+'" data-n="'+esc(it.n)+'">ذخیره به‌عنوان «شهر من»</button>')+'</div>';
@@ -138,7 +153,9 @@ function showCard(it,el,mine){var card=el||D.getElementById('qcard');if(!card)re
   card.innerHTML=(mine?'<div class="qhead"><span class="mytag">شهر من</span><b>'+esc(it.n)+'</b></div>':'')+'<p class="err">وضعیت بارگیری نشد. اتصال اینترنت را بررسی کن.</p><button type="button" class="retry" data-card-retry>تلاش دوباره</button>';card.hidden=false});
  return true}
 function myItem(m){return m.t==='c'?{ci:+m.i,n:m.n}:{pi:+m.i,n:m.n}}
-function renderMy(){var el=D.getElementById('mycity');if(!el)return;var m=getMy();if(!m){el.hidden=true;el.innerHTML='';return}showCard(myItem(m),el,true)}
+function myChip(m){var bar=D.getElementById('qchips');if(!bar)return;var old=bar.querySelector('.qchip.my');if(old)old.remove();if(!m)return;
+ var b=D.createElement('button');b.type='button';b.className='qchip my';b.setAttribute('data-my','1');b.textContent='شهر من: '+m.n;var lab=bar.querySelector('.qcl');bar.insertBefore(b,lab?lab.nextSibling:bar.firstChild)}
+function renderMy(){var el=D.getElementById('mycity');var m=getMy();myChip(m);if(!el)return;if(!m){el.hidden=true;el.innerHTML='';return}showCard(myItem(m),el,true)}
 renderMy();
 
 /* ---------- share: success / cancel / error (+ copy fallback) are reported separately ---------- */
@@ -171,6 +188,8 @@ D.addEventListener('click',function(e){
   else toast('ذخیره نشد: مرورگر اجازه‌ی ذخیره نمی‌دهد (حالت خصوصی؟).','err');return}
  var lb=e.target.closest('.linkbtn');if(lb){if(lb.getAttribute('data-act')==='del'){setMy(null);renderMy();toast('«شهر من» حذف شد.','ok')}else{var gi2=D.getElementById('q');if(gi2){gi2.focus();gi2.scrollIntoView({block:'center'})}}return}
  var sb=e.target.closest('.sharebtn');if(sb){doShare(sb);return}
+ var qc=e.target.closest('.qchip');if(qc){if(qc.hasAttribute('data-my')){var mc=D.getElementById('mycity');if(mc){mc.scrollIntoView({block:'nearest',behavior:'smooth'});mc.classList.remove('flash');void mc.offsetWidth;mc.classList.add('flash')}return}
+  var cpi=qc.getAttribute('data-pi');if(cpi!=null&&D.getElementById('qcard')&&!(e.ctrlKey||e.metaKey||e.shiftKey)){e.preventDefault();showCard({pi:+cpi,n:'استان '+qc.textContent})}return}
 });
 
 /* ---------- search boxes ---------- */
@@ -192,11 +211,43 @@ if(vi){var vpi=+vi.getAttribute('data-p'),vP=null,vkey='__v'+vpi;
   errText:'فهرست روستاهای این استان بارگیری نشد. اتصال اینترنت را بررسی کن و دوباره امتحان کن.',
   onPick:function(it){location.href=safeUrl(it.u)}})}
 
+/* ---------- /daneshgah/: filter the university cards ---------- */
+var uq=D.getElementById('uq');
+if(uq){var ucards=[].slice.call(D.querySelectorAll('article.uni')),ul=D.getElementById('uql'),none=D.getElementById('unone');
+ ucards.forEach(function(a){a._k=norm(a.getAttribute('data-k')||a.textContent)});
+ var ufilter=function(){var q=norm(uq.value),n=0;ucards.forEach(function(a){var on=!q||a._k.indexOf(q)>=0;a.hidden=!on;if(on)n++});
+  D.querySelectorAll('.ugrid').forEach(function(gr){var vis=!!gr.querySelector('article.uni:not([hidden])');gr.hidden=!vis;var h=gr.previousElementSibling;if(h&&/^H[23]$/.test(h.tagName))h.hidden=!vis});
+  if(none)none.hidden=n>0;if(ul)ul.textContent=q?(n?faNum(n)+' دانشگاه پیدا شد.':'دانشگاهی پیدا نشد.'):''};
+ uq.addEventListener('input',ufilter);
+ uq.addEventListener('keydown',function(e){if(e.key==='Escape'&&uq.value){uq.value='';ufilter()}});
+ if(location.hash&&/^#u-/.test(location.hash)){var tg=D.getElementById(decodeURIComponent(location.hash.slice(1)));if(tg){tg.classList.add('flash')}}}
+
+/* ---------- auto-refresh: re-check data/status.json while the page is open ---------- */
+var SIG=H.getAttribute('data-sig')||'',CK=H.getAttribute('data-checked')||'',lastPoll=Date.now(),polling=false,newShown=false,POLL=4*60000;
+function fmtTeh(iso){try{var o={};new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext',{timeZone:'Asia/Tehran',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).forEach(function(x){o[x.type]=x.value});
+ return o.day&&o.month&&o.year?faNum(o.day)+' '+o.month+' '+faNum(o.year)+'، ساعت '+faNum(o.hour)+':'+faNum(o.minute):''}catch(e){return ''}}
+function showNew(){if(newShown)return;newShown=true;var d=D.createElement('div');d.className='toast toast-new';d.setAttribute('role','status');
+ d.innerHTML='<span>اطلاعیه‌ی تازه آمد.</span><button type="button" class="newbtn">به‌روزرسانی</button><button type="button" class="newx" aria-label="بستن">×</button>';D.body.appendChild(d);
+ d.querySelector('.newbtn').addEventListener('click',function(){var u=location.pathname+'?r='+Date.now()+location.hash;location.replace(u)});
+ d.querySelector('.newx').addEventListener('click',function(){d.remove()})}
+function poll(){if(polling||!SIG)return;polling=true;lastPoll=Date.now();
+ fetch(ROOT+'data/status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+  if(!j||!j.sig)return;
+  if(j.sig!==SIG){showNew();return}
+  if(j.checkedAt&&j.checkedAt!==CK&&Date.parse(j.checkedAt)>Date.parse(CK||0)){CK=j.checkedAt;H.setAttribute('data-checked',CK);   // same announcements, newer check: refresh «آخرین بررسی»
+   if(frEl){frEl.setAttribute('data-checked',CK);computeFresh()}
+   var lab=fmtTeh(CK);D.querySelectorAll('.datebar').forEach(function(db){var t=db.querySelector('time.ago');if(t)t.setAttribute('datetime',CK);var b=db.querySelector('b.nw');if(b&&lab)b.textContent=lab});updAgo()}
+ }).catch(function(e){if(window.console)console.warn('[fardatatile] poll: '+(e&&e.message||e))}).then(function(){polling=false})}
+if(SIG&&window.fetch){setInterval(function(){if(!D.hidden)poll()},POLL);
+ D.addEventListener('visibilitychange',function(){if(!D.hidden&&Date.now()-lastPoll>90000)poll()});
+ if(/[?&]r=\d+/.test(location.search)&&history.replaceState){history.replaceState(null,'',location.pathname+location.hash)}
+ window.__ftPoll=poll}
+
 // ---- app mode (Android app) ----
 if(/FardaTatileApp/.test(navigator.userAgent)){
- var ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',exam:'<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
- var tabs=[['home','خانه',ROOT],['find','جست‌وجو',ROOT+'#jostoju'],['exam','امتحانات',ROOT+'emtehanat/'],['info','روش کار',ROOT+'ravesh/']];
- var path=decodeURIComponent(location.pathname),act=path.indexOf('/emtehanat/')===0?'exam':path.indexOf('/ravesh/')===0?'info':(location.hash==='#jostoju'?'find':'home');
+ var ic={uni:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',exam:'<path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
+ var tabs=[['home','خانه',ROOT],['find','جست‌وجو',ROOT+'#jostoju'],['uni','دانشگاه',ROOT+'daneshgah/'],['exam','امتحانات',ROOT+'emtehanat/'],['info','روش کار',ROOT+'ravesh/']];
+ var path=decodeURIComponent(location.pathname),act=path.indexOf(ROOT+'emtehanat/')===0?'exam':path.indexOf(ROOT+'ravesh/')===0?'info':path.indexOf(ROOT+'daneshgah/')===0?'uni':(location.hash==='#jostoju'?'find':'home');
  var nav=D.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','منوی اصلی');
  nav.innerHTML=tabs.map(function(t){return '<a href="'+t[2]+'" data-tab="'+t[0]+'"'+(t[0]===act?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[t[0]]+'</svg><span>'+t[1]+'</span></a>'}).join('');
  D.body.appendChild(nav);

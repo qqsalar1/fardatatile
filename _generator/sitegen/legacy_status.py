@@ -9,6 +9,7 @@ idx = F.nodeload(os.environ.get('FT_DATA', '/workspace/work/ft_data') + '/ft-ind
 st = F.nodeload(os.path.join(os.path.dirname(HERE), 'status.js'), 'FT_STATUS')
 ents = []
 for e in st['entries']:
+    if e.get('scope') == 'university': continue   # the old page has no per-university view
     if e.get('scope') in ('national', 'provinces'):
         for p in F.provinces_of(e, idx['p']):
             x = {k: v for k, v in e.items() if k != 'provinces'}; x['scope'] = 'province'; x['province'] = p; ents.append(x)

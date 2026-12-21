@@ -125,7 +125,7 @@ STATE_LONG = {
 ENTRIES = R.valid
 # announcements that start after forDate (validFrom > forDate, within a week) — listed, never applied to forDate
 UPCOMING = [e for e in ST['entries'] if F.url_ok(e.get('url')) and jvalid_(e.get('validFrom')) and FOR < e['validFrom'] and (jdate_(e['validFrom']) - FOR_G).days <= 7]
-NEXT_ON = any(e['validFrom'] == NEXT for e in UPCOMING)
+NEXT_ON = any(e['validFrom'] == NEXT and e.get('scope') != 'university' for e in UPCOMING)
 R2 = F.Resolver(ST['entries'], NEXT, P)
 if NEXT_ON:
     try:   # same conflict rule as forDate, for the day after
@@ -142,13 +142,32 @@ def scope_note(e):
     if s == 'national': return 'اطلاعیه‌ی کشوری (همه‌ی استان‌ها)'
     if s == 'provinces': return f'اطلاعیه‌ی مشترک {fa(len(e["provinces"]))} استان'
     if s == 'county': return f'اطلاعیه‌ی شهرستان {e.get("county", "")}'
+    if s == 'university': return e.get('university', '')
     return ''
+
+# ---------- universities (scope "university", 2026-12-21) ----------
+UNIS = F.uni_names(ST['entries'])
+UNI_P = {n: F.uni_province(n, ST['entries']) for n in UNIS}
+UCAT = {'universities': 'کلاس‌ها', 'offices': 'امور اداری'}
+def uni_state(n, cat, res=None): return (res or R).uni_state(n, cat, UNI_P[n])
+UNI_OWN = [n for n in UNIS if any(uni_state(n, c)[2] in ('own', 'expired') for c in UCAT)]
+def cat_label(e):
+    return UCAT.get(e['category'], '') if e.get('scope') == 'university' else dict(CATS).get(e['category'], '')
+# a short signature of the announcements on the page; app.js compares it with data/status.json to detect new ones
+def djb2(t):
+    h = 5381
+    for ch in t.encode('utf-8'): h = ((h * 33) ^ ch) & 0xFFFFFFFF
+    return format(h, '08x')
+def data_sig(entries):
+    return djb2('\n'.join(sorted(f"{e.get('url')}|{e.get('category')}|{e.get('state')}|{e.get('scope')}|{e.get('university', '')}|{e.get('validFrom')}|{e.get('validTo')}" for e in entries)))
 
 # ---------- urls ----------
 def slug(n): return re.sub(r'\s+', '-', n.strip()).replace('\u200c', '-')
 def purl(pi): return f"{ROOT}ostan/{slug(P[pi])}/"
 def curl(ci):
     n, pi = C[ci]; return f"{ROOT}ostan/{slug(P[pi])}/{slug(n)}/"
+UNI_URL = ROOT + 'daneshgah/'
+def uurl(n): return f"{UNI_URL}#u-{slug(n)}"
 def absu(u): return SITE + u[len(ROOT)-1:] if u.startswith(ROOT) else u
 
 E = html.escape
@@ -192,7 +211,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=No
         cr = '<nav class="crumbs" aria-label="مسیر">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' if u else E(n) for n, u in crumbs) + '</nav>'
     dv = E(json.dumps({'geo': VER['geo'], 'st': VER['st'], 'vv': VER['vv']}, separators=(',', ':')))
     doc = f'''<!doctype html>
-<html lang="fa" dir="rtl" data-root="{ROOT}" data-v="{dv}">
+<html lang="fa" dir="rtl" data-root="{ROOT}" data-v="{dv}" data-sig="{DATA_SIG}" data-checked="{UPDATED_ISO}">
 <head>
 <meta charset="utf-8">
 <script>document.documentElement.className+=" js"+(/FardaTatileApp/.test(navigator.userAgent)?" app":"")</script>
@@ -217,7 +236,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, extra_head='', og=No
 <body>
 <a class="skip" href="#main">رفتن به محتوای اصلی</a>
 <header class="top"><div class="wrap"><a class="logo" href="{ROOT}">{LOGO}<span>فردا تعطیله؟</span></a>
-<nav aria-label="منوی سایت"><a href="{ROOT}#ostan-ha">استان‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a><a href="{ROOT}ravesh/"><span class="lg">منابع و </span>روش کار</a></nav></div></header>
+<nav aria-label="منوی سایت"><a class="nv-p" href="{ROOT}#ostan-ha">استان‌ها</a><a href="{UNI_URL}">دانشگاه‌ها</a><a href="{ROOT}emtehanat/">امتحانات</a><a href="{ROOT}ravesh/"><span class="lg">منابع و </span>روش کار</a></nav></div></header>
 <main class="wrap" id="main" tabindex="-1">{top}{cr}{fresh_bar() if fresh else ""}{body}</main>
 <footer><div class="wrap">
 <p>«فردا تعطیله؟» اطلاعیه‌های صریح نهادهای رسمی و خبرگزاری‌های معتبر را ثبت می‌کند. زیر هر وضعیت، منبع و متن اطلاعیه آمده است. «احتمال تعطیلی» ثبت نمی‌شود. تصمیم نهایی با اطلاعیه‌ی رسمی استان است.</p>
@@ -375,8 +394,9 @@ for bi, (n, ci) in enumerate(B): bakhsh_of[ci].append(bi)
 cities_of = {ci: [] for ci in range(len(C))}
 for n, bi in T: cities_of[B[bi][1]].append(n)
 
-def search_box(ph='اسم شهر، شهرستان، بخش یا استان…', iid='q', label='جست‌وجوی شهر، شهرستان، بخش یا استان', extra='', cls='search'):
-    return (f'<div class="{cls}"><input id="{iid}" type="search" placeholder="{ph}" autocomplete="off" spellcheck="false" aria-label="{label}" '
+SICON = '<svg class="sicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>'
+def search_box(ph='اسم شهر، شهرستان، استان یا دانشگاه…', iid='q', label='جست‌وجوی شهر، شهرستان، بخش، استان یا دانشگاه', extra='', cls='search'):
+    return (f'<div class="{cls}">{SICON}<input id="{iid}" type="search" placeholder="{ph}" autocomplete="off" spellcheck="false" aria-label="{label}" '
             f'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{iid}r"{extra}>'
             f'<div class="results" id="{iid}r" role="listbox" aria-label="نتیجه‌ها"></div>'
             f'<div class="qmsg" id="{iid}m" hidden></div><div class="sr-only" id="{iid}l" role="status" aria-live="polite"></div></div>')
@@ -387,7 +407,9 @@ def dump(obj, rel, **kw):
     b = json.dumps(obj, ensure_ascii=False, **kw).encode('utf-8')
     open(os.path.join(OUT, rel), 'wb').write(b)
     return h8(b)
-geo = {'p': [[P[i], purl(i)] for i in range(len(P))], 'c': [[n, pi, curl(ci)] for ci, (n, pi) in enumerate(C)], 'b': B, 't': T}
+UNI_REG = {u[0]: u[2] for u in F.UNIVERSITIES}
+geo = {'p': [[P[i], purl(i)] for i in range(len(P))], 'c': [[n, pi, curl(ci)] for ci, (n, pi) in enumerate(C)], 'b': B, 't': T,
+       'u': [[n, P.index(UNI_P[n]) if UNI_P[n] in P else -1, uurl(n), ' '.join(UNI_REG.get(n, []))] for n in UNIS]}
 VER['geo'] = dump(geo, 'data/geo.json', separators=(',', ':'))
 # village chunks: drop exact duplicates (same name in the same bakhsh) that exist in the source data
 VDUP = 0; vh = hashlib.sha1()
@@ -404,8 +426,9 @@ for pi in range(len(P)):
     open(os.path.join(OUT, 'data', 'v', f'p{pi:02d}.js'), 'wb').write(b); vh.update(b)
 VER['vv'] = vh.hexdigest()[:10]
 # machine-readable statuses: one record per announcement (schema 2: national / provinces / province / county / bakhsh)
-STATUS_JSON = {'schema': 2, 'checkedAt': UPDATED_ISO, 'forDate': FOR,
-               'precedence': 'county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national',
+DATA_SIG = data_sig(ENTRIES + UPCOMING)
+STATUS_JSON = {'schema': 2, 'checkedAt': UPDATED_ISO, 'forDate': FOR, 'sig': DATA_SIG,
+               'precedence': 'county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it',
                'entries': ENTRIES,
                'upcoming': UPCOMING}   # announcements that start after forDate (not applied to forDate)
 dump(STATUS_JSON, 'data/status.json', indent=1)
@@ -578,8 +601,24 @@ for pi in range(len(P)):
     for e, d, g, _r in office_closures(P[pi], None): _bk_add(e, d, g, pi=pi)
 for ci, (cn, pi) in enumerate(C):
     for e, d, g, _r in office_closures(P[pi], cn): _bk_add(e, d, g, ci=ci)
+# universities for the finder card: per university [classes, administration], each [state, until, source idx, how]
+def st_ucell(n, cat):
+    st, e, how = uni_state(n, cat)
+    k = ''
+    if e:
+        if e['url'] not in SRC_IX: SRC_IX[e['url']] = len(SRCS); SRCS.append([e.get('outlet', ''), e['url']])
+        k = SRC_IX[e['url']]
+    return [st, until_label(e) if st not in ('none', 'unknown') and e.get('validTo') != FOR else '', k, how]
+_u = [[st_ucell(n, 'universities'), st_ucell(n, 'offices')] for n in UNIS]
+# 3-day strip (forDate and the 2 days after) for «شهر من»: one 9-letter code per place (3 days × مدارس/دانشگاه‌ها/ادارات)
+SCODE = {'closed': 'c', 'remote': 'r', 'open': 'o', 'none': 'n', 'unknown': 'u'}
+DY_G = [FOR_G + datetime.timedelta(days=i) for i in range(3)]
+DY_R = [R, R2, F.Resolver(ST['entries'], jstr(DY_G[2]), P)]
+_dy = {'g': [g.isoformat() for g in DY_G], 'lab': [jlabel(jstr(g)).rsplit(' ', 1)[0] for g in DY_G],
+       'p': [''.join(SCODE[r.state_of(P[pi], None, c)[0]] for r in DY_R for c, _ in CATS) for pi in range(len(P))],
+       'c': [''.join(SCODE[r.state_of(P[pi], cn, c)[0]] for r in DY_R for c, _ in CATS) for cn, pi in C]}
 VER['st'] = dump({'checkedAt': UPDATED_ISO, 'forDate': FOR, 'forG': FOR_G.isoformat(), 'for': FOR_LABEL, 'forShort': FOR_NOYEAR, 'pimg': P_IMG,
-                  'cats': [c for _, c in CATS], 'lab': CHIP_FA, 'src': SRCS, 'p': _p, 'c': _c, 'bn': _bn, 'nx': _nx, 'bk': list(_bk.values())},
+                  'cats': [c for _, c in CATS], 'lab': CHIP_FA, 'src': SRCS, 'p': _p, 'c': _c, 'bn': _bn, 'nx': _nx, 'bk': list(_bk.values()), 'u': _u, 'ucats': list(UCAT.values()), 'dy': _dy},
                  'data/st.json', separators=(',', ':'))
 
 def place_table(first_col, rows_html, caption):
@@ -632,6 +671,9 @@ def superseded(e):
     if e['scope'] == 'bakhsh': return False
     vf = e.get('validFrom', '')
     if vf > NEXT: return False
+    if e['scope'] == 'university':
+        res = R2 if vf > FOR else R
+        return (res.uni_state(e['university'], e['category'], UNI_P.get(e['university']))[1] or {}).get('url') != e['url']
     eff = (R2 if vf > FOR else R).eff
     if e['scope'] == 'county': return (eff(e['province'], e['county'], e['category']) or {}).get('url') != e['url']
     return all((eff(p, None, e['category']) or {}).get('url') != e['url'] for p in F.provinces_of(e, P))
@@ -640,9 +682,39 @@ def lat_li(e):
     tag = '<span class="badge news">جایگزین شده با اطلاعیه‌ی جدیدتر</span>' if old else ''
     rng = range_label(e)
     sn = scope_note(e) or (f'استان {e["province"]}' if e.get('province') else '')
+    if e.get('scope') == 'university': sn = f'{sn} ({UCAT[e["category"]]})'
     return (f'<li{" class=\"old\"" if old else ""}><small class="pub">انتشار: {E(pub_label(e))}{(" · " + E(rng)) if rng else ""}{(" · " + E(sn)) if sn else ""}</small>{tag}<b>{E(e.get("announcer",""))}</b> ({E(e.get("outlet",""))})'
             + ((": " + quote_html(e)) if quote_html(e) else "") + f' <a class="srcbig" href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع</a></li>')
-lat = '\n'.join(lat_li(e) for e in latest[:10])
+lat = '\n'.join(lat_li(e) for e in latest[:12])
+def feed_scope(e):
+    s = e.get('scope')
+    if s == 'national': return 'سراسری'
+    if s == 'provinces': return f'{fa(len(e["provinces"]))} استان'
+    if s == 'university': return e.get('university', '')
+    if s in ('county', 'bakhsh'): return f'شهرستان {e.get("county", "")}' + (f'، بخش {e.get("bakhsh")}' if s == 'bakhsh' else '')
+    return f'استان {e.get("province", "")}'
+def feed_li(e):
+    d = parse_ts(e.get('publishedAt', ''))
+    rng = range_label(e)
+    return (f'<li class="fi"><div class="fl1">{chip(e["state"])}<b class="fcat">{E(cat_label(e))}</b><span class="fsc">{E(feed_scope(e))}</span>{ago_html(d)}</div>'
+            f'<div class="fl2">{E(e.get("announcer", ""))}{(" · " + E(rng)) if rng else ""} · <a href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع: {E(e.get("outlet", ""))}</a></div></li>')
+FEED = [e for e in latest if not superseded(e)][:6]
+feed_html = (f'<section class="feed" id="taze" aria-labelledby="taze-h"><h2 id="taze-h"><span class="livedot" aria-hidden="true"></span>تازه‌ترین اطلاعیه‌ها</h2>'
+             f'<ul class="flist">{"".join(feed_li(e) for e in FEED)}</ul>'
+             f'<p class="fmore"><a href="#akhbar">همه‌ی اطلاعیه‌ها با متن کامل</a> · <span class="hint">این صفحه هر چند دقیقه خودش اطلاعیه‌ی تازه را چک می‌کند.</span></p></section>') if FEED else ''
+QUICK = ['تهران', 'خراسان رضوی', 'اصفهان', 'فارس', 'البرز', 'آذربایجان شرقی', 'خوزستان', 'مازندران', 'گیلان', 'کرمان']
+chips_html = ('<div class="qchips" id="qchips" aria-label="دسترسی سریع"><span class="qcl">دسترسی سریع:</span>'
+              + ''.join(f'<a class="qchip" href="{purl(P.index(n))}" data-pi="{P.index(n)}">{E(n)}</a>' for n in QUICK if n in P)
+              + f'<a class="qchip uni" href="{UNI_URL}">دانشگاه‌ها</a></div>')
+def uni_teaser():
+    own = [n for n in UNI_OWN]
+    nat = [x for x in ENTRIES if x.get('scope') == 'national' and x.get('category') == 'universities']
+    natst = max(nat, key=F.rank)['state'] if nat else 'none'
+    li = ''.join(f'<li><a href="{uurl(n)}">{E(n)}</a>: کلاس‌ها {chip(uni_state(n, "universities")[0])}'
+                 + (f' · اداری {chip(uni_state(n, "offices")[0])}' if uni_state(n, 'offices')[2] == 'own' else '') + '</li>' for n in own)
+    return (f'<h2 id="daneshgah">دانشگاه‌ها</h2><p>سایر دانشگاه‌ها طبق اطلاعیه‌ی کشوری وزارت علوم: {chip(natst)}. '
+            + (f'این دانشگاه‌ها اطلاعیه‌ی اختصاصی دارند:</p><ul class="unil">{li}</ul>' if own else '</p>')
+            + f'<p><a class="qmore" href="{UNI_URL}">وضعیت همه‌ی دانشگاه‌ها و جست‌وجوی دانشگاه ←</a></p>')
 title = f'فردا تعطیله؟ وضعیت مدارس، دانشگاه‌ها و ادارات — {FOR_NOYEAR}'
 desc = f'وضعیت تعطیلی و غیرحضوری شدن مدارس، دانشگاه‌ها و ادارات همه‌ی استان‌ها و شهرستان‌های ایران برای {FOR_LABEL}، با منبع هر اطلاعیه. {summary}.'
 home_qas = [
@@ -652,24 +724,75 @@ home_qas = [
     ('اطلاعات از کجا می‌آید؟', 'از اطلاعیه‌های نهادهای رسمی و خبرگزاری‌های معتبر، مثل استانداری و آموزش و پرورش. زیر هر وضعیت لینک منبع آمده است.'),
 ]
 REL_LABEL = (f'{rel_span("")} (' + FOR_LABEL.rsplit(" ", 1)[0] + ')') if FOR_REL else E(FOR_LABEL)
-body = f'''<h1>فردا تعطیله؟</h1>
+body = f'''<h1 class="hh">فردا تعطیله؟</h1>
+<div class="finder hero" id="jostoju"><label for="q" class="flabel">شهر، استان یا دانشگاهت را جست‌وجو کن</label>{search_box('اسم شهر یا دانشگاه…')}
+{chips_html}<div id="qcard" class="qcard" hidden></div></div>
+<div id="mycity" class="qcard mycity" hidden></div>
 <p class="sub">وضعیت مدارس، دانشگاه‌ها و ادارات برای <b>{FOR_LABEL}</b>؛ هر استان، هر شهرستان، با منبع هر اطلاعیه.</p>
 {datebar(CHECKED_LABEL, CHECKED)}
-<div id="mycity" class="qcard mycity" hidden></div>
-<div class="finder" id="jostoju"><label for="q" class="flabel">وضعیت شهر یا شهرستان خودت را ببین</label>{search_box()}<div id="qcard" class="qcard" hidden></div></div>
-<p class="hint jsonly">اسم شهر، شهرستان، بخش یا استان را بنویس و از فهرست انتخاب کن (با کلیدهای جهت‌نما هم می‌شود)؛ برای روستاها، صفحه‌ی استان را باز کن.</p>
 <noscript><p class="hint">جست‌وجو به جاوااسکریپت نیاز دارد؛ استانت را از <a href="#ostan-ha">جدول استان‌ها</a> انتخاب کن.</p></noscript>
 <div class="note" id="kholase"><b>خلاصه‌ی <span class="rellabel">{REL_LABEL}</span>:</b> {summary_html}. «غیرحضوری» یعنی آموزش در شاد ادامه دارد. «اطلاعیه‌ای ثبت نشده» به معنای باز بودن قطعی نیست.</div>
-{NEXT_NOTE}<p class="intro">«فردا تعطیله؟» هر روز اطلاعیه‌های تعطیلی و غیرحضوری شدن مدارس، دانشگاه‌ها و ادارات را برای همه‌ی ۳۱ استان و ۴۴۸ شهرستان ایران جمع می‌کند. وضعیت هر جا با اسم اعلام‌کننده، متن اطلاعیه و لینک خبر آمده تا خودت بتوانی منبع را ببینی. اطلاعیه‌ها چند بار در روز، ظهر و عصر و شب، بررسی می‌شوند و صفحه‌ها به‌روز می‌شوند. اگر شهرت در جدول نیست، اسمش را در کادر جست‌وجو بنویس یا صفحه‌ی استانت را باز کن. برای روستاها هم وضعیت شهرستان همان روستا ملاک است، مگر بخش آن جداگانه اعلام شده باشد.</p>
+{NEXT_NOTE}{feed_html}<p class="intro">«فردا تعطیله؟» هر روز اطلاعیه‌های تعطیلی و غیرحضوری شدن مدارس، دانشگاه‌ها و ادارات را برای همه‌ی ۳۱ استان و ۴۴۸ شهرستان ایران جمع می‌کند. وضعیت هر جا با اسم اعلام‌کننده، متن اطلاعیه و لینک خبر آمده تا خودت بتوانی منبع را ببینی. اطلاعیه‌ها چند بار در روز، ظهر و عصر و شب، بررسی می‌شوند و صفحه‌ها به‌روز می‌شوند. اگر شهرت در جدول نیست، اسمش را در کادر جست‌وجو بنویس یا صفحه‌ی استانت را باز کن. برای روستاها هم وضعیت شهرستان همان روستا ملاک است، مگر بخش آن جداگانه اعلام شده باشد.</p>
 <h2 id="ostan-ha">وضعیت استان‌ها برای {FOR_SHORT}</h2>
 {place_table("استان", rows, f"وضعیت مدارس، دانشگاه‌ها و ادارات هر استان برای {FOR_LABEL}")}
 <h2 id="emtehanat">امتحانات نیمسال اول</h2><p>{E(ex_line(None))}. <a href="{EX_URL}">جزئیات و وضعیت هر استان</a></p>
+{uni_teaser()}
 <h2 id="akhbar">آخرین اطلاعیه‌ها</h2><ul class="updates">{lat}</ul>
 <h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(home_qas)}'''
 VER.setdefault('st', '')
 page(ROOT, title, desc, body, top=breaking_home(), jsonld=[
     {"@context": "https://schema.org", "@type": "WebSite", "name": "فردا تعطیله؟", "url": SITE + '/', "inLanguage": "fa-IR"},
     webpage_ld(title, ROOT, desc), faq_ld(home_qas)])
+
+
+# ---------- university cards (/daneshgah/ and province pages) ----------
+def uni_where(n):
+    pv = UNI_P[n]
+    return f'استان {pv}' if pv else 'سراسری: همه‌ی واحدها در همه‌ی استان‌ها'
+def uni_row(n, cat, full=True):
+    st, e, how = uni_state(n, cat)
+    u = until_label(e) if st not in ('none', 'unknown') and e and e.get('validTo') != FOR else ''
+    h = (f'<div class="urow"><span class="qcat">{UCAT[cat]}</span>{chip(st)}' + (f'<small class="until">{E(u)}</small>' if u else '')
+         + src_icon(e, st == 'unknown') + '</div>')
+    if not full: return h
+    if how == 'prov':
+        h += f'<p class="unote">{"طبق اطلاعیه‌ی " + ("استان " + UNI_P[n] if e.get("scope") == "province" else "مشترک چند استان" if e.get("scope") == "provinces" else "کشوری وزارت علوم")}؛ اطلاعیه‌ی جداگانه‌ای برای این دانشگاه ثبت نشده.</p>'
+    elif how == 'none' and cat == 'offices':
+        h += '<p class="unote">برای امور اداری این دانشگاه اطلاعیه‌ای ثبت نشده؛ این به معنای باز بودن قطعی نیست.</p>'
+    elif how == 'expired':
+        h += f'<p class="unote">اطلاعیه‌ی قبلی فقط تا {jshort(e["validTo"])} معتبر بود.</p>'
+    return h
+def uni_src(n):
+    """Source block(s) for a university's own announcements (one per distinct url)."""
+    seen, h = set(), ''
+    for cat in UCAT:
+        st, e, how = uni_state(n, cat)
+        if how != 'own' or e['url'] in seen: continue
+        seen.add(e['url'])
+        pl = pub_label(e)
+        h += (f'<div class="src">' + (f'<p class="det">{E(fa_text(e["detail"]))}</p>' if e.get('detail') else '') + f'{badge(e)}{E(e.get("announcer", ""))}'
+              + (f'<small class="pub">انتشار: {E(pl)}</small>' if pl else '') + quote_html(e)
+              + f'<a class="srcbig" href="{E(e["url"])}" rel="nofollow noopener" target="_blank">منبع: {E(e.get("outlet", ""))}</a></div>')
+    return h
+def uni_keys(n):
+    return ' '.join([n] + UNI_REG.get(n, []) + ([UNI_P[n]] if UNI_P[n] else ['سراسری']))
+def uni_card(n):
+    own = n in UNI_OWN
+    return (f'<article class="card uni{" own" if own else ""}" id="u-{E(slug(n))}" data-k="{E(uni_keys(n))}"><h3 class="un">{E(n)}</h3><p class="uw">{E(uni_where(n))}</p>'
+            + uni_row(n, 'universities') + uni_row(n, 'offices') + uni_src(n) + '</article>')
+def uni_box(pn):
+    """Universities of one province (registry + entries), plus nationwide systems that have their own announcement."""
+    mine = [n for n in UNIS if UNI_P[n] == pn]
+    nat = [n for n in UNIS if UNI_P[n] is None and n in UNI_OWN]
+    if not mine and not nat: return ''
+    rows = ''.join(f'<li><a class="un" href="{uurl(n)}">{E(n)}{" (همه‌ی واحدها)" if UNI_P[n] is None else ""}</a>'
+                   f'<div class="ucells">{uni_row(n, "universities", False)}{uni_row(n, "offices", False)}</div></li>' for n in nat + mine)
+    return (f'<h2 id="daneshgah-ha">دانشگاه‌های استان {E(pn)}</h2><ul class="ubox">{rows}</ul>'
+            f'<p class="hint">اطلاعیه‌ی خودِ هر دانشگاه فقط برای همان دانشگاه است و بر اطلاعیه‌ی کشوری دانشگاه‌ها مقدم است. «امور اداری» بدون اطلاعیه یعنی چیزی ثبت نشده، نه باز بودن قطعی. '
+            f'<a href="{UNI_URL}">همه‌ی دانشگاه‌ها</a></p>')
+def compact_finder():
+    return (f'<div class="finder compact jsonly" id="jostoju"><label for="q" class="flabel">جای دیگری را می‌خواهی؟</label>'
+            f'{search_box("شهر، استان یا دانشگاه…")}</div>')
 
 # --- province pages ---
 for pi in range(len(P)):
@@ -688,6 +811,8 @@ for pi in range(len(P)):
 <p class="sub">{headline_html(pn, None)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 <div class="answer">{cards}</div>
 {next_block(pn, None)}{share_btn(share_text("استان " + pn, pn, None), absu(purl(pi)), P_IMG[pi])}<button type="button" class="savebtn jsonly" data-t="p" data-i="{pi}" data-n="{E(pn)}">ذخیره به‌عنوان «شهر من»</button>
+{compact_finder()}
+{uni_box(pn)}
 {ex_box(pn)}
 <h2 id="shahrestan-ha">شهرستان‌های استان {E(pn)}</h2>
 {place_table("شهرستان", crow, f"وضعیت شهرستان‌های استان {pn} برای {FOR_LABEL}")}
@@ -723,7 +848,8 @@ for ci, (cn, pi) in enumerate(C):
     body = f'''<h1>تعطیلی مدارس {E(cn)}{rel_span("", lead=" ")}، {FOR_LABEL}</h1>
 <p class="sub">شهرستان {E(cn)}، استان <a href="{purl(pi)}">{E(pn)}</a>: {headline_html(pn, cn)}.</p>{datebar(CHECKED_LABEL, CHECKED)}
 {whose}<div class="answer">{cards}</div>
-{next_block(pn, cn)}{share_btn(share_text(cn, pn, cn), absu(curl(ci)), CIMG)}<button type="button" class="savebtn jsonly" data-t="c" data-i="{ci}" data-n="{E(cn)}">ذخیره به‌عنوان «شهر من»</button>{nh}
+{next_block(pn, cn)}{share_btn(share_text(cn, pn, cn), absu(curl(ci)), CIMG)}<button type="button" class="savebtn jsonly" data-t="c" data-i="{ci}" data-n="{E(cn)}">ذخیره به‌عنوان «شهر من»</button>
+{compact_finder()}{nh}
 <h2 id="emtehanat">امتحانات نیمسال اول</h2><p>{E(ex_line(pn))}. <a href="{EX_URL}">جزئیات امتحانات</a></p>
 <h2 id="shahr-ha">شهرها و بخش‌های شهرستان {E(cn)}</h2>
 <p class="hint">این وضعیت برای همه‌ی شهرها، بخش‌ها و روستاهای شهرستان {E(cn)} است، مگر جداگانه اعلام شده باشد.</p>
@@ -732,6 +858,38 @@ for ci, (cn, pi) in enumerate(C):
 <h2 id="digar">شهرستان‌های دیگر استان {E(pn)}</h2><div class="grid">{''.join(f'<a href="{curl(c)}">{E(C[c][0])}</a>' for c in sib)}</div>'''
     cr = [('فردا تعطیله؟', ROOT), (f'استان {pn}', purl(pi)), (f'شهرستان {cn}', curl(ci))]
     page(curl(ci), title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, curl(ci), desc), faq_ld(qas)], og=CIMG, top=breaking_place(pn, cn))
+
+
+# --- universities page (2026-12-21) ---
+_own = [n for n in UNIS if n in UNI_OWN]
+_nat = [n for n in UNIS if UNI_P[n] is None and n not in UNI_OWN]
+_byp = {}
+for n in UNIS:
+    if n in UNI_OWN or UNI_P[n] is None: continue
+    _byp.setdefault(UNI_P[n], []).append(n)
+_natu = [x for x in ENTRIES if x.get('scope') == 'national' and x.get('category') == 'universities']
+_natst = max(_natu, key=F.rank) if _natu else None
+title = f'تعطیلی دانشگاه‌ها {DAYW}{FOR_NOYEAR}: دانشگاه آزاد، پیام نور، تهران، شریف و … | فردا تعطیله؟'
+desc = (f'وضعیت کلاس‌ها و امور اداری دانشگاه‌ها برای {FOR_LABEL}، هر دانشگاه با منبع اطلاعیه. '
+        + ('دانشگاه‌هایی با اطلاعیه‌ی اختصاصی: ' + '، '.join(_own) + '. ' if _own else '')
+        + (f'بقیه طبق اطلاعیه‌ی کشوری: {STATE_FA[_natst["state"]]}.' if _natst else ''))
+uni_qas = [('اطلاعیه‌ی کدام دانشگاه ملاک است؟', 'اطلاعیه‌ی خودِ هر دانشگاه فقط برای همان دانشگاه است و بر اطلاعیه‌ی کشوری وزارت علوم مقدم است. دانشگاهی که اطلاعیه‌ی جداگانه ندارد، طبق اطلاعیه‌ی کشوری یا استان خودش نشان داده می‌شود.'),
+           ('«امور اداری» یعنی چه؟', 'فعالیت اداری دانشگاه (کارکنان و دفترها) جدا از کلاس‌هاست. اگر برای آن اطلاعیه‌ای ثبت نشده باشد، «اطلاعیه‌ای ثبت نشده» نشان داده می‌شود که به معنای باز بودن قطعی نیست.'),
+           ('دانشگاه من در فهرست نیست؛ چه کنم؟', 'وضعیت کلاس‌ها طبق اطلاعیه‌ی استان یا کشوری است. اگر دانشگاهت اطلاعیه‌ی جداگانه داده، با لینک آن در صفحه‌ی گزارش مشکل خبر بده.')]
+body = f"""<h1>وضعیت دانشگاه‌ها، {FOR_LABEL}</h1>
+<p class="sub">کلاس‌ها و امور اداری هر دانشگاه، فقط از اطلاعیه‌های صریح و با منبع. اطلاعیه‌ی خودِ هر دانشگاه فقط برای همان دانشگاه است.</p>
+{datebar(CHECKED_LABEL, CHECKED)}
+<div class="finder ufind jsonly"><label for="uq" class="flabel">دانشگاهت را پیدا کن</label><div class="search">{SICON}<input id="uq" type="search" placeholder="مثلاً آزاد، پیام نور، شریف، شیراز…" autocomplete="off" spellcheck="false" aria-describedby="uql"></div>
+<p class="hint" id="uql" role="status" aria-live="polite"></p></div>
+<div class="note"><b>اطلاعیه‌ی کشوری دانشگاه‌ها:</b> {(hl_span(_natst["state"], E(STATE_FA[_natst["state"]])) + "، " + E(fa_text(_natst.get("detail") or "")) + f' <a class="srcbig" href="{E(_natst["url"])}" rel="nofollow noopener" target="_blank">منبع: {E(_natst.get("outlet", ""))}</a>') if _natst else "اطلاعیه‌ای ثبت نشده"}</div>
+{('<h2 id="ekhtesasi">اطلاعیه‌ی اختصاصی دارند</h2><div class="ugrid">' + ''.join(uni_card(n) for n in _own) + '</div>') if _own else ''}
+<h2 id="sarasari">دانشگاه‌های سراسری (واحد در همه‌ی استان‌ها)</h2><div class="ugrid">{''.join(uni_card(n) for n in _nat)}</div>
+<h2 id="ostani">دانشگاه‌های دولتی هر استان</h2>
+{''.join(f'<h3 class="uph">استان {E(pv)}</h3><div class="ugrid">' + ''.join(uni_card(n) for n in ns) + '</div>' for pv, ns in sorted(_byp.items(), key=lambda kv: P.index(kv[0]) if kv[0] in P else 99))}
+<p class="nores" id="unone" hidden>دانشگاهی با این اسم در فهرست نیست. وضعیت کلاس‌هایش طبق اطلاعیه‌ی استان یا کشوری است؛ استانش را در <a href="{ROOT}#jostoju">جست‌وجوی صفحه‌ی اصلی</a> پیدا کن.</p>
+<h2 id="porsesh">پرسش‌های رایج</h2>{faq_html(uni_qas)}"""
+cr = [('فردا تعطیله؟', ROOT), ('دانشگاه‌ها', UNI_URL)]
+page(UNI_URL, title, desc, body, crumbs=cr, jsonld=[crumbs_ld(cr), webpage_ld(title, UNI_URL, desc), faq_ld(uni_qas)])
 
 # --- exams page ---
 exrows = ''

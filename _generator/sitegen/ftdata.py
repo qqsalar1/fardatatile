@@ -8,6 +8,8 @@ Status entry scopes (status.js, window.FT_STATUS.entries[]):
   province   one province                                     ("province")
   county     one county                                       ("province", "county")
   bakhsh     note for one bakhsh, shown on its county page    ("province", "county", "bakhsh")
+  university one named university or university system         ("university": registry name, optional "province")
+             (added 2026-12-21; category "universities" = its classes, "offices" = its administration)
 
 PRECEDENCE (which announcement decides a place + category on forDate; only entries whose
 validFrom..validTo covers forDate and that have a source URL take part):
@@ -17,6 +19,10 @@ validFrom..validTo covers forDate and that have a source URL take part):
   3. Same publishedAt: the more specific scope wins (province > provinces > national).
   4. Still tied with a different state = unresolved conflict -> validation error (build fails).
   Within county scope: newest wins, a tie with a different state is a conflict.
+UNIVERSITIES (scope "university"): a university's own entry overrides the national/province universities
+  entry for THAT university only (newest own entry wins). Without one, its classes follow the province-level
+  universities state of its province (or the national entry for a nationwide system); its administration
+  («اداری») shows «اطلاعیه‌ای ثبت نشده». University entries never change a province's or county's own status.
 """
 import datetime, json, os, re, subprocess, urllib.parse
 
@@ -24,10 +30,85 @@ TEH = datetime.timezone(datetime.timedelta(hours=3, minutes=30))
 CATS = [('schools', 'مدارس'), ('universities', 'دانشگاه‌ها'), ('offices', 'ادارات')]
 CAT_KEYS = [c for c, _ in CATS]
 STATES = ('closed', 'remote', 'open')
-SCOPES = ('national', 'provinces', 'province', 'county', 'bakhsh')
-SPEC = {'national': 0, 'provinces': 1, 'province': 2, 'county': 3, 'bakhsh': 4}
+SCOPES = ('national', 'provinces', 'province', 'county', 'bakhsh', 'university')
+SPEC = {'national': 0, 'provinces': 1, 'province': 2, 'county': 3, 'bakhsh': 4, 'university': 5}
 REQUIRED = ('scope', 'category', 'state', 'sourceType', 'outlet', 'announcer', 'text', 'url', 'publishedAt', 'validFrom', 'validTo')
 MAX_WINDOW_DAYS = 200
+
+
+# ---------- universities registry (scope "university") ----------
+# name (as written in status.js "university"), province (None = nationwide system with units in every province), aliases for search.
+# A status.js entry for a university not listed here still works (build warning); add it here so search finds it.
+UNIVERSITIES = [
+    ('دانشگاه آزاد اسلامی', None, ['آزاد', 'دانشگاه آزاد', 'واحدهای دانشگاه آزاد']),
+    ('دانشگاه پیام نور', None, ['پیام نور', 'پیام‌نور', 'پیامنور']),
+    ('دانشگاه فرهنگیان', None, ['فرهنگیان', 'تربیت معلم', 'پردیس فرهنگیان']),
+    ('دانشگاه جامع علمی-کاربردی', None, ['علمی کاربردی', 'علمی-کاربردی', 'علمی‌کاربردی', 'جامع علمی کاربردی']),
+    ('دانشگاه فنی و حرفه‌ای', None, ['فنی حرفه ای', 'فنی و حرفه ای', 'آموزشکده فنی']),
+    ('دانشگاه تهران', 'تهران', ['دانشگاه تهران']),
+    ('دانشگاه صنعتی شریف', 'تهران', ['شریف']),
+    ('دانشگاه صنعتی امیرکبیر', 'تهران', ['امیرکبیر', 'پلی تکنیک', 'پلی‌تکنیک']),
+    ('دانشگاه علم و صنعت ایران', 'تهران', ['علم و صنعت', 'علم‌وصنعت']),
+    ('دانشگاه شهید بهشتی', 'تهران', ['بهشتی']),
+    ('دانشگاه تربیت مدرس', 'تهران', ['تربیت مدرس', 'مدرس']),
+    ('دانشگاه علامه طباطبائی', 'تهران', ['علامه', 'طباطبایی']),
+    ('دانشگاه صنعتی خواجه نصیرالدین طوسی', 'تهران', ['خواجه نصیر', 'خواجه‌نصیر']),
+    ('دانشگاه الزهرا', 'تهران', ['الزهرا']),
+    ('دانشگاه خوارزمی', 'تهران', ['خوارزمی', 'تربیت معلم تهران']),
+    ('دانشگاه تربیت دبیر شهید رجایی', 'تهران', ['شهید رجایی', 'رجایی']),
+    ('دانشگاه شیراز', 'فارس', ['شیراز']),
+    ('دانشگاه صنعتی شیراز', 'فارس', ['صنعتی شیراز']),
+    ('دانشگاه اصفهان', 'اصفهان', ['اصفهان']),
+    ('دانشگاه صنعتی اصفهان', 'اصفهان', ['صنعتی اصفهان']),
+    ('دانشگاه کاشان', 'اصفهان', ['کاشان']),
+    ('دانشگاه فردوسی مشهد', 'خراسان رضوی', ['فردوسی', 'مشهد']),
+    ('دانشگاه تبریز', 'آذربایجان شرقی', ['تبریز']),
+    ('دانشگاه صنعتی سهند', 'آذربایجان شرقی', ['سهند']),
+    ('دانشگاه ارومیه', 'آذربایجان غربی', ['ارومیه']),
+    ('دانشگاه محقق اردبیلی', 'اردبیل', ['محقق اردبیلی', 'اردبیل']),
+    ('دانشگاه شهید چمران اهواز', 'خوزستان', ['شهید چمران', 'چمران', 'اهواز']),
+    ('دانشگاه گیلان', 'گیلان', ['گیلان', 'رشت']),
+    ('دانشگاه مازندران', 'مازندران', ['مازندران', 'بابلسر']),
+    ('دانشگاه صنعتی نوشیروانی بابل', 'مازندران', ['نوشیروانی', 'بابل']),
+    ('دانشگاه گلستان', 'گلستان', ['گلستان', 'گرگان']),
+    ('دانشگاه رازی', 'کرمانشاه', ['رازی', 'کرمانشاه']),
+    ('دانشگاه شهید باهنر کرمان', 'کرمان', ['باهنر', 'کرمان']),
+    ('دانشگاه یزد', 'یزد', ['یزد']),
+    ('دانشگاه کردستان', 'کردستان', ['کردستان', 'سنندج']),
+    ('دانشگاه بوعلی سینا', 'همدان', ['بوعلی', 'همدان']),
+    ('دانشگاه زنجان', 'زنجان', ['زنجان']),
+    ('دانشگاه سمنان', 'سمنان', ['سمنان']),
+    ('دانشگاه صنعتی شاهرود', 'سمنان', ['شاهرود']),
+    ('دانشگاه بیرجند', 'خراسان جنوبی', ['بیرجند']),
+    ('دانشگاه بجنورد', 'خراسان شمالی', ['بجنورد']),
+    ('دانشگاه سیستان و بلوچستان', 'سیستان و بلوچستان', ['سیستان', 'زاهدان']),
+    ('دانشگاه لرستان', 'لرستان', ['لرستان', 'خرم آباد']),
+    ('دانشگاه ایلام', 'ایلام', ['ایلام']),
+    ('دانشگاه قم', 'قم', ['قم']),
+    ('دانشگاه اراک', 'مرکزی', ['اراک']),
+    ('دانشگاه هرمزگان', 'هرمزگان', ['هرمزگان', 'بندرعباس']),
+    ('دانشگاه خلیج فارس', 'بوشهر', ['خلیج فارس', 'بوشهر']),
+    ('دانشگاه شهرکرد', 'چهارمحال و بختیاری', ['شهرکرد']),
+    ('دانشگاه یاسوج', 'کهگیلویه و بویراحمد', ['یاسوج']),
+    ('دانشگاه بین‌المللی امام خمینی', 'قزوین', ['امام خمینی', 'قزوین']),
+]
+UNI_NAMES = [u[0] for u in UNIVERSITIES]
+UNI_PROV = {u[0]: u[1] for u in UNIVERSITIES}
+
+
+def uni_names(entries):
+    """Registry names first, then any other university named in entries (in order of appearance)."""
+    out = list(UNI_NAMES)
+    for e in entries:
+        if e.get('scope') == 'university' and e.get('university') and e['university'] not in out: out.append(e['university'])
+    return out
+
+
+def uni_province(name, entries=()):
+    if name in UNI_PROV: return UNI_PROV[name]
+    for e in entries:
+        if e.get('scope') == 'university' and e.get('university') == name and e.get('province'): return e['province']
+    return None
 
 
 class DataError(Exception):
@@ -156,6 +237,7 @@ def provinces_of(e, all_provinces):
     s = e.get('scope')
     if s == 'national': return list(all_provinces)
     if s == 'provinces': return list(e.get('provinces') or [])
+    if s == 'university': return []
     return [e.get('province')]
 
 
@@ -213,12 +295,36 @@ class Resolver:
         old = self.expired_for(prov, county, cat)
         return ('unknown', old) if old else ('none', None)
 
+    # ----- universities -----
+    def uni_own(self, name, cat, pool=None):
+        pool = self.valid if pool is None else pool
+        return [e for e in pool if e.get('scope') == 'university' and e.get('university') == name and e.get('category') == cat]
+
+    def uni_state(self, name, cat, prov=None):
+        """(state, entry, how) for one university. how: 'own' (its own announcement), 'prov' (province-level/national
+        universities entry, classes only), 'expired' (own announcement ended) or 'none'."""
+        xs = self.uni_own(name, cat)
+        if xs:
+            e = max(xs, key=rank); return e['state'], e, 'own'
+        if cat == 'universities':
+            if prov:
+                e = self.eff(prov, None, 'universities')
+            else:
+                nat = [x for x in self.valid if x.get('scope') == 'national' and x.get('category') == 'universities']
+                e = max(nat, key=rank) if nat else None
+            if e: return e['state'], e, 'prov'
+        old = self.uni_own(name, cat, self.expired)
+        if old:
+            return 'unknown', max(old, key=lambda x: x.get('validTo', '')), 'expired'
+        return 'none', None, 'none'
+
     def bakhsh_notes(self, prov, county):
         return [e for e in self.valid if e.get('scope') == 'bakhsh' and e.get('province') == prov and e.get('county') == county]
 
 
 # ---------- validation ----------
 def _where(i, e):
+    if e.get('scope') == 'university': return f"entries[{i}] ({e.get('university')}, {e.get('category')}, {e.get('url')})"
     place = e.get('province') or (f"{len(e.get('provinces') or [])} provinces" if e.get('scope') == 'provinces' else e.get('scope'))
     if e.get('county'): place += '/' + e['county']
     return f"entries[{i}] ({place}, {e.get('category')}, {e.get('url')})"
@@ -261,6 +367,12 @@ def validate_status(st, idx, now=None, strict_window=True):
                 if set(ps) == set(P): errs.append(f'{w}: lists all 31 provinces; use scope "national"')
         if s in ('province', 'county', 'bakhsh'):
             if e.get('province') not in P: errs.append(f'{w}: unknown province {e.get("province")!r}')
+        if s == 'university':
+            if not str(e.get('university', '')).strip(): errs.append(f'{w}: scope "university" needs "university" (the university name, see ftdata.UNIVERSITIES)')
+            elif e['university'] not in UNI_PROV:
+                warns.append(f'{w}: university {e["university"]!r} is not in the registry (ftdata.UNIVERSITIES); it is shown, but add it there so search finds it')
+            if e.get('province') and e['province'] not in P: errs.append(f'{w}: unknown province {e.get("province")!r}')
+            if e.get('category') not in ('universities', 'offices'): errs.append(f'{w}: a university entry has category "universities" (classes) or "offices" (its administration)')
         if s in ('county', 'bakhsh') and (e.get('province'), e.get('county')) not in counties:
             errs.append(f'{w}: county {e.get("county")!r} is not a county of {e.get("province")!r} in FT_INDEX')
         if s == 'bakhsh' and (e.get('county'), e.get('province'), e.get('bakhsh')) not in bakhsh:
@@ -285,6 +397,7 @@ def validate_status(st, idx, now=None, strict_window=True):
     for i, e in enumerate(st['entries']):
         keys = [('c', e['province'], e.get('county'))] if e['scope'] in ('county', 'bakhsh') else [('p', p, None) for p in provinces_of(e, P)]
         if e['scope'] == 'bakhsh': keys = [('b', e['province'], e.get('county'), e.get('bakhsh'))]
+        if e['scope'] == 'university': keys = [('u', e.get('university'), None)]
         for k in keys:
             kk = (k, e['url'], e['category'])
             if kk in seen: errs.append(f'{_where(i, e)}: duplicate of entries[{seen[kk]}] (same source and category for {k[1]}{"/" + k[2] if k[2] else ""})')
@@ -302,6 +415,8 @@ def validate_status(st, idx, now=None, strict_window=True):
             for c in CAT_KEYS: check(R.candidates(p, None, c), f'{p} / {c}')
         for (p, cn) in counties:
             for c in CAT_KEYS: check(R.candidates(p, cn, c), f'{p}/{cn} / {c}')
+        for un in {e.get('university') for e in st['entries'] if e.get('scope') == 'university'}:
+            for c in ('universities', 'offices'): check(R.uni_own(un, c), f'{un} / {c}')
     if errs: raise DataError(errs)
     return warns
 
