@@ -6,9 +6,9 @@
    Precedence: county > province-level; among province/provinces/national the newest publishedAt wins; same time → province > provinces > national.
    sitegen/publish.sh validates this file and stops (exit 2, clear message) on bad data. */
 window.FT_STATUS = {
- "updated": "Mon 2026-12-21 2:17 PM (UTC+03:30)",
+ "updated": "Mon 2026-12-21 2:38 PM (UTC+03:30)",
  "forDate": "1405-10-01",
- "checkedAt": "Mon 2026-12-21 2:17 PM (UTC+03:30)",
+ "checkedAt": "Mon 2026-12-21 2:38 PM (UTC+03:30)",
  "entries": [
   {
    "scope": "province",
