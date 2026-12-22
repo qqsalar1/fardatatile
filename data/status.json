@@ -2,7 +2,7 @@
  "schema": 2,
  "checkedAt": "2026-12-22T19:12:00+03:30",
  "forDate": "1405-10-02",
- "sig": "7d911a6a",
+ "sig": "c3046dcc",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -258,7 +258,7 @@
    "url": "https://www.mehrnews.com/news/7049290/",
    "publishedAt": "Sun 2026-12-20 9:35 PM (UTC+03:30)",
    "validFrom": "1405-10-05",
-   "validTo": "1405-10-05"
+   "validTo": "1405-10-30"
   },
   {
    "scope": "university",

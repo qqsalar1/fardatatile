@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://fardatatile.ir/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>
+<url><loc>https://fardatatile.ir/etelaiye/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
 <url><loc>https://fardatatile.ir/ostan/%D8%A2%D8%B0%D8%B1%D8%A8%D8%A7%DB%8C%D8%AC%D8%A7%D9%86-%D8%B4%D8%B1%D9%82%DB%8C/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.8</priority></url>
 <url><loc>https://fardatatile.ir/ostan/%D8%A2%D8%B0%D8%B1%D8%A8%D8%A7%DB%8C%D8%AC%D8%A7%D9%86-%D8%BA%D8%B1%D8%A8%DB%8C/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.8</priority></url>
 <url><loc>https://fardatatile.ir/ostan/%D8%A7%D8%B1%D8%AF%D8%A8%DB%8C%D9%84/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.8</priority></url>
@@ -485,4 +486,5 @@
 <url><loc>https://fardatatile.ir/ravesh/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
 <url><loc>https://fardatatile.ir/gozaresh/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
 <url><loc>https://fardatatile.ir/darbare-ma/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
+<url><loc>https://fardatatile.ir/soal/</loc><lastmod>2026-12-22</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
 </urlset>
