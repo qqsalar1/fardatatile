@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-23T12:03:00+03:30",
- "forDate": "1405-10-02",
- "sig": "c3046dcc",
+ "checkedAt": "2026-12-23T12:36:00+03:30",
+ "forDate": "1405-10-03",
+ "sig": "ac776431",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -85,51 +85,6 @@
    "publishedAt": "Mon 2026-12-21 4:55 PM (UTC+03:30)",
    "validFrom": "1405-09-30",
    "validTo": "1405-11-02"
-  },
-  {
-   "scope": "national",
-   "category": "schools",
-   "state": "closed",
-   "detail": "چهارشنبه ۲ دی تعطیل رسمی (ولادت امام علی (ع) و روز پدر)؛ مدارس کل کشور تعطیل",
-   "reason": "تعطیل رسمی تقویم",
-   "sourceType": "official",
-   "outlet": "تقویم رسمی کشور",
-   "announcer": "تقویم رسمی کشور",
-   "text": "ولادت امام علی (ع) و روز پدر [۱۳ رجب] — چهارشنبه ۲ دی ۱۴۰۵.",
-   "url": "https://www.time.ir/fa/event/list/0/1405/10/2",
-   "publishedAt": "Tue 2026-12-22 12:06 PM (UTC+03:30)",
-   "validFrom": "1405-10-02",
-   "validTo": "1405-10-02"
-  },
-  {
-   "scope": "national",
-   "category": "offices",
-   "state": "closed",
-   "detail": "چهارشنبه ۲ دی تعطیل رسمی (ولادت امام علی (ع) و روز پدر)؛ ادارات کل کشور تعطیل",
-   "reason": "تعطیل رسمی تقویم",
-   "sourceType": "official",
-   "outlet": "تقویم رسمی کشور",
-   "announcer": "تقویم رسمی کشور",
-   "text": "ولادت امام علی (ع) و روز پدر [۱۳ رجب] — چهارشنبه ۲ دی ۱۴۰۵.",
-   "url": "https://www.time.ir/fa/event/list/0/1405/10/2",
-   "publishedAt": "Tue 2026-12-22 12:06 PM (UTC+03:30)",
-   "validFrom": "1405-10-02",
-   "validTo": "1405-10-02"
-  },
-  {
-   "scope": "national",
-   "category": "universities",
-   "state": "closed",
-   "detail": "چهارشنبه ۲ دی تعطیل رسمی (ولادت امام علی (ع) و روز پدر)؛ دانشگاه‌ها تعطیل",
-   "reason": "تعطیل رسمی تقویم",
-   "sourceType": "official",
-   "outlet": "تقویم رسمی کشور",
-   "announcer": "تقویم رسمی کشور",
-   "text": "ولادت امام علی (ع) و روز پدر [۱۳ رجب] — چهارشنبه ۲ دی ۱۴۰۵.",
-   "url": "https://www.time.ir/fa/event/list/0/1405/10/2",
-   "publishedAt": "Tue 2026-12-22 12:06 PM (UTC+03:30)",
-   "validFrom": "1405-10-02",
-   "validTo": "1405-10-02"
   },
   {
    "scope": "university",
