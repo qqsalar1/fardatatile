@@ -31,15 +31,22 @@ function loadScript(src,check){return new Promise(function(res,rej){var s=D.crea
 /* ---------- freshness (same rules as build.py: aging > data-aging h, stale > data-stale h or target day passed) ---------- */
 var FR={level:'fresh',why:''},frEl=D.getElementById('fresh');
 function tehranToday(){return new Date(Date.now()+12600000).toISOString().slice(0,10)}  // Iran: UTC+03:30, no DST
+function tehranHour(){return new Date(Date.now()+12600000).getUTCHours()}
 function dayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5)}
 var FMSG={aging:'آخرین بررسی اخبار بیش از ۱۴ ساعت پیش بوده است؛ ممکن است اطلاعیه‌ی تازه‌ای منتشر شده باشد که هنوز اینجا ثبت نشده. پیش از تصمیم، اطلاعیه‌ی رسمی استانت را هم ببین.',
  old:'هشدار: آخرین بررسی اخبار بیش از یک روز پیش بوده و این وضعیت‌ها ممکن است کهنه باشند. به آن‌ها تکیه نکن و اطلاعیه‌ی رسمی استانت را ببین.',
- past:function(f){return 'هشدار: این وضعیت‌ها برای '+f+' بود که گذشته است و برای امروز و فردا هنوز به‌روز نشده‌اند. اطلاعیه‌ی رسمی استانت را ببین.'}};
+ past:function(f){return 'هشدار: این وضعیت‌ها برای '+f+' بود که گذشته است و برای امروز و فردا هنوز به‌روز نشده‌اند. اطلاعیه‌ی رسمی استانت را ببین.'},
+ today:function(){return 'توجه: این وضعیت‌ها برای امروز است و وضعیت فردا هنوز ثبت نشده. کمی بعد دوباره سر بزن.'},
+ ahead:function(f){return 'توجه: این وضعیت‌ها برای '+f+' است، نه فردا.'}};
+function noYear(f){return String(f||'').replace(/\s\S+$/,'')}
 function computeFresh(){if(!frEl)return;var forg=frEl.getAttribute('data-forg'),ck=Date.parse(frEl.getAttribute('data-checked')||''),forL=frEl.getAttribute('data-for')||'';
  var ag=+frEl.getAttribute('data-aging')||14,sl=+frEl.getAttribute('data-stale')||30,today=tehranToday(),lvl='fresh',why='',msg='';
  if(forg&&today>forg){lvl='stale';why='past';msg=FMSG.past(forL)}
  else if(!ck){lvl='stale';why='old';msg=FMSG.old}
- else{var h=(Date.now()-ck)/36e5;if(h>sl){lvl='stale';why='old';msg=FMSG.old}else if(h>ag){lvl='aging';why='old';msg=FMSG.aging}}
+ else{var h=(Date.now()-ck)/36e5;if(h>sl){lvl='stale';why='old';msg=FMSG.old}else if(h>ag){lvl='aging';why='old';msg=FMSG.aging}
+  // forDate = today after 12:00 Tehran, or more than a day ahead: the page is not answering «فردا» → amber note (2026-12-23)
+  else if(forg&&forg===today&&tehranHour()>=12){lvl='aging';why='today';msg=FMSG.today(noYear(forL))}
+  else if(forg&&dayDiff(forg,today)>=2){lvl='aging';why='ahead';msg=FMSG.ahead(noYear(forL))}}
  FR={level:lvl,why:why,msg:msg,forg:forg,forL:forL};
  frEl.className='fresh fresh-'+lvl;frEl.setAttribute('data-level',lvl);if(msg){frEl.textContent=msg;frEl.hidden=false}else{frEl.textContent='';frEl.hidden=true}
  H.setAttribute('data-fresh',lvl);
@@ -93,7 +100,7 @@ function Combo(input,o){var box=D.getElementById(input.id+'r'),msg=D.getElementB
  function run(autoPick){pend=false;clearTimeout(t);var qv=norm(input.value),my=++seq;
   if(qv.length<2){render([]);open(false);showMsg('');if(!qv)say('');return}
   Promise.resolve().then(o.getItems).then(function(items){if(my!==seq)return;var r=rank(items,qv);
-   if(!r.length){render([]);open(false);showMsg('<p class="nores"><b>چیزی پیدا نشد.</b> '+esc(o.empty)+'</p>');say('چیزی پیدا نشد');return}
+   if(!r.length){render([]);open(false);showMsg('<p class="nores"><b>نتیجه‌ای پیدا نشد.</b> '+esc(o.empty)+'</p>');say('نتیجه‌ای پیدا نشد');return}
    showMsg('');render(r);if(autoPick===true){pick(0);return}open(true);say((r.length>MAX?'بیش از '+faNum(MAX):faNum(r.length))+' نتیجه. با کلیدهای بالا و پایین انتخاب کن و Enter بزن.')
   }).catch(function(err){if(my!==seq)return;if(window.console)console.warn('[fardatatile] '+(err&&err.message||err));render([]);open(false);
    showMsg('<p class="err">'+esc(o.errText)+'</p><button type="button" class="retry">تلاش دوباره</button>');say(o.errText)})}
@@ -121,8 +128,12 @@ function word(st,s,i){return s==='open'&&i!=null?OPENW[i]:(st.lab[s]||s)}
 function srcA(s,old,cls){if(!s)return '';var w=old?'اطلاعیه‌ی قبلی':'منبع',sh=s[2]||s[0],vis=w+': '+sh;
  return '<a class="'+(cls||'srci')+'" href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="nofollow noopener" aria-label="'+esc(vis+(s[0]&&s[0]!==sh?' — '+s[0]:'')+'، در پنجره‌ی جدید')+'"><span>'+esc(vis)+'</span></a>'}
 function srcOf(st,k){return k!==''&&k!=null?st.src[k]:null}
-function rowsHtml(st,cells){return (cells||[]).map(function(c,i){var s=srcOf(st,c[2]);
- return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(word(st,c[0],i))+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+srcA(s,c[0]==='unknown')+'</div>'}).join('')}
+// one announcement behind every row → its «منبع» once under the rows instead of three identical links (2026-12-23)
+function sameSrc(cells){if(!cells||!cells.length)return null;var k=cells[0][2],u=cells[0][0]==='unknown';if(k===''||k==null)return null;
+ for(var i=1;i<cells.length;i++){if(cells[i][2]!==k||(cells[i][0]==='unknown')!==u)return null}return {k:k,old:u}}
+function rowsHtml(st,cells){var one=sameSrc(cells);return (cells||[]).map(function(c,i){var s=srcOf(st,c[2]);
+ return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(word(st,c[0],i))+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+(one?'':srcA(s,c[0]==='unknown'))+'</div>'}).join('')+
+ (one?'<p class="ans-src">'+srcA(srcOf(st,one.k),one.old,'srci')+'</p>':'')}
 var SC={c:'closed',r:'remote',o:'open',n:'none',u:'unknown'};
 function relW(g){var x=dayDiff(g,tehranToday());return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''}
 function stripHtml(st,code){if(!st.dy||!code||code.length<9)return '';var today=tehranToday(),cols='';
@@ -154,23 +165,24 @@ function cardHtml(g,st,it,mine){if(it.ui!=null)return uniCardHtml(g,st,it);var h
    sc=b.nat?'همه‌ی ادارات و مراکز دولتی کشور':(b.own&&it.ci!=null?'ادارات شهرستان '+g.c[it.ci][0]:'ادارات استان '+pn);
   bk+='<div class="breaking" aria-label="خبر فوری: تعطیلی ادارات"><p class="bk-top"><span class="bk-pill">خبر فوری</span><span class="bk-day">'+esc((w?w+' ':'')+b.day)+'</span></p>'+
    '<p class="bk-title">'+esc(sc)+' تعطیل است</p>'+(b.det?'<p class="bk-det">'+esc(b.det)+'</p>':'')+srcA(s,false,'bk-src')+'</div>'});
- var warn=FR.level!=='fresh'?'<p class="qwarn">'+esc(FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':'ممکن است این اطلاعات کهنه باشد.')+'</p>':'';
+ var warn=warnHtml();
  if(nx)h=h.replace(/(<a class="qmore")/,nx+'$1');
  return bk+'<div class="qfor">وضعیت برای '+esc(st.for)+'</div>'+warn+h+acts}
 function myCardHtml(g,st,it){var cells,name,url,code,img,pi,txt;
  if(it.ci!=null){var c=g.c[it.ci];if(!c)throw new Error('unknown county');pi=c[1];cells=st.c[it.ci];name=c[0];url=c[2];code=st.dy&&st.dy.c[it.ci]}
  else{var p=g.p[it.pi];if(!p)throw new Error('unknown province');pi=it.pi;cells=st.p[it.pi];name='استان '+p[0];url=p[1];code=st.dy&&st.dy.p[it.pi]}
  img=st.pimg[pi];
- var rows=cells.map(function(c,i){return '<li class="ar '+esc(c[0])+'"><span class="ar-cat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(word(st,c[0],i))+'</span><span class="ar-note">'+esc(c[1]||'')+'</span>'+srcA(srcOf(st,c[2]),c[0]==='unknown','src')+'</li>'}).join('');
+ var one=sameSrc(cells),rows=cells.map(function(c,i){return '<li class="ar '+esc(c[0])+'"><span class="ar-cat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(word(st,c[0],i))+'</span><span class="ar-note">'+esc(c[1]||'')+'</span>'+(one?'':srcA(srcOf(st,c[2]),c[0]==='unknown','src'))+'</li>'}).join('');
  txt=name+' برای '+st.forShort+': '+cells.map(function(c,i){return st.cats[i]+': '+word(st,c[0],i)+(c[1]?' ('+c[1]+')':'')}).join('؛ ')+'.';
  var rw=relW(st.forG),bk='';(st.bk||[]).forEach(function(b){var on=it.ci!=null?(b.cc.indexOf(it.ci)>=0):(b.pp.indexOf(it.pi)>=0),today=tehranToday();if(!on||b.nat||today>b.end)return;
   var x=dayDiff(b.g,today),w=x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':'',sc=b.own&&it.ci!=null?'ادارات شهرستان '+name:'ادارات استان '+g.p[pi][0];
   bk+='<div class="breaking" aria-label="خبر فوری: تعطیلی ادارات"><p class="bk-top"><span class="bk-pill">خبر فوری</span><span class="bk-day">'+esc((w?w+' ':'')+b.day)+'</span></p><p class="bk-title">'+esc(sc)+' تعطیل است</p>'+srcA(st.src[b.s],false,'bk-src')+'</div>'});
- var warn=FR.level!=='fresh'?'<p class="qwarn">'+esc(FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':'ممکن است این اطلاعات کهنه باشد.')+'</p>':'';
+ var warn=warnHtml();
  return bk+'<h2 class="ans-h qfor"><span>'+esc((rw?rw+'، ':'')+st.forShort)+'</span><small class="ans-sc"><span class="mytag">شهر من</span><b class="myname">'+esc(name)+'</b></small></h2>'+warn+
-  '<ul class="ans-rows">'+rows+'</ul>'+(code?stripHtml(st,code):'')+
+  '<ul class="ans-rows">'+rows+'</ul>'+(one?'<p class="ans-src">'+srcA(srcOf(st,one.k),one.old,'src')+'</p>':'')+(code?stripHtml(st,code):'')+
   '<div class="qacts my-acts"><a class="qmore" href="'+esc(safeUrl(url))+'">صفحه‌ی کامل ←</a><button type="button" class="sharebtn small" data-text="'+esc(txt)+'" data-url="'+esc(location.origin+url)+'" data-img="'+esc(img||'')+'">اشتراک‌گذاری</button>'+
   '<button type="button" class="linkbtn" data-act="chg">تغییر شهر</button><button type="button" class="linkbtn" data-act="del">حذف</button></div>'}
+function warnHtml(){if(FR.level==='fresh')return '';var t=FR.why==='past'?'این تاریخ گذشته است؛ وضعیت امروز هنوز ثبت نشده.':FR.why==='today'?'این وضعیت امروز است؛ وضعیت فردا هنوز ثبت نشده.':FR.why==='ahead'?'این وضعیت برای '+noYear(FR.forL)+' است، نه فردا.':'ممکن است این اطلاعات کهنه باشد.';return '<p class="qwarn">'+esc(t)+'</p>'}
 function natVis(on){var n=D.querySelector('#javab .ans-nat');if(n)n.hidden=!on;H.classList.remove('my')}
 function showCard(it,el,mine){var card=el||D.getElementById('qcard');if(!card)return false;
  card.setAttribute('aria-busy','true');
@@ -191,12 +203,14 @@ var BLOBS={};
 function prefetchShare(scope){if(!navigator.canShare||!window.File)return;(scope||D).querySelectorAll('.sharebtn[data-img]').forEach(function(b){var u=b.getAttribute('data-img');if(!u||BLOBS[u])return;BLOBS[u]='…';
  fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){BLOBS[u]=bl}).catch(function(){delete BLOBS[u]})})}
 if(D.readyState!=='loading')setTimeout(prefetchShare,800);else D.addEventListener('DOMContentLoaded',function(){setTimeout(prefetchShare,800)});
-function feedback(btn,state,m){btn.setAttribute('data-state',state);toast(m,state==='ok'||state==='copied'?'ok':state==='cancel'?'':'err')}
+function feedback(btn,state,m){btn.setAttribute('data-state',state);toast(m,state==='ok'||state==='copied'?'ok':state==='cancel'?'':'err');
+ // the button itself also says what happened for a moment (the toast can be off-screen or missed)
+ if(state==='ok'||state==='copied'){if(!btn.hasAttribute('data-lab'))btn.setAttribute('data-lab',btn.textContent);btn.textContent=state==='ok'?'انجام شد':'لینک کپی شد';clearTimeout(btn._ft);btn._ft=setTimeout(function(){btn.textContent=btn.getAttribute('data-lab')},2500)}}
 function manualCopy(btn,all){var box=btn.parentNode.querySelector('.copybox');if(!box){box=D.createElement('div');box.className='copybox';btn.parentNode.appendChild(box)}
  box.innerHTML='<label>اشتراک‌گذاری خودکار انجام نشد؛ متن و لینک را از این کادر کپی کن:<textarea readonly rows="3">'+esc(all)+'</textarea></label>';
  var ta=box.querySelector('textarea');ta.focus();ta.select();feedback(btn,'err','اشتراک‌گذاری انجام نشد؛ متن را از کادر کپی کن.')}
 function copyFallback(btn,text,url,afterFail){var all=text+'\n'+url;
- if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(all).then(function(){feedback(btn,'copied',afterFail?'اشتراک‌گذاری انجام نشد، اما متن و لینک کپی شد.':'متن و لینک کپی شد.')},function(){manualCopy(btn,all)})}
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(all).then(function(){feedback(btn,'copied',afterFail?'اشتراک‌گذاری باز نشد؛ لینک کپی شد.':'لینک کپی شد.')},function(){manualCopy(btn,all)})}
  else manualCopy(btn,all)}
 function doShare(btn){var text=btn.getAttribute('data-text')||'',url=btn.getAttribute('data-url')||location.href,img=btn.getAttribute('data-img')||'';
  if(window.FTApp&&typeof window.FTApp.share==='function'){try{window.FTApp.share(text,url,img);btn.setAttribute('data-state','app');return}catch(e){}}
@@ -252,8 +266,8 @@ if(uq){var ucards=[].slice.call(D.querySelectorAll('article.uni')),ul=D.getEleme
 
 /* ---------- auto-refresh: re-check data/status.json while the page is open ---------- */
 var SIG=H.getAttribute('data-sig')||'',CK=H.getAttribute('data-checked')||'',lastPoll=Date.now(),polling=false,newShown=false,POLL=4*60000;
-function fmtTeh(iso){try{var o={};new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext',{timeZone:'Asia/Tehran',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).forEach(function(x){o[x.type]=x.value});
- return o.day&&o.month&&o.year?faNum(o.day)+' '+o.month+' '+faNum(o.year)+'، ساعت '+faNum(o.hour)+':'+faNum(o.minute):''}catch(e){return ''}}
+function fmtTeh(iso,short){try{var o={};new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext',{timeZone:'Asia/Tehran',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).forEach(function(x){o[x.type]=x.value});
+ return o.day&&o.month&&o.year?faNum(o.day)+' '+o.month+(short?'':' '+faNum(o.year))+'، ساعت '+faNum(o.hour)+':'+faNum(o.minute):''}catch(e){return ''}}
 function showNew(){if(newShown)return;newShown=true;var d=D.createElement('div');d.className='toast toast-new';d.setAttribute('role','status');
  d.innerHTML='<span>اطلاعیه‌ی تازه آمد.</span><button type="button" class="newbtn">به‌روزرسانی</button><button type="button" class="newx" aria-label="بستن">×</button>';D.body.appendChild(d);
  d.querySelector('.newbtn').addEventListener('click',function(){var u=location.pathname+'?r='+Date.now()+location.hash;location.replace(u)});
@@ -264,7 +278,7 @@ function poll(){if(polling||!SIG)return;polling=true;lastPoll=Date.now();
   if(j.sig!==SIG){showNew();return}
   if(j.checkedAt&&j.checkedAt!==CK&&Date.parse(j.checkedAt)>Date.parse(CK||0)){CK=j.checkedAt;H.setAttribute('data-checked',CK);   // same announcements, newer check: refresh «آخرین بررسی»
    if(frEl){frEl.setAttribute('data-checked',CK);computeFresh()}
-   var lab=fmtTeh(CK);D.querySelectorAll('.datebar').forEach(function(db){var t=db.querySelector('time.ago');if(t)t.setAttribute('datetime',CK);var b=db.querySelector('b.nw');if(b&&lab)b.textContent=lab});updAgo()}
+   D.querySelectorAll('.datebar').forEach(function(db){var t=db.querySelector('time.ago');if(t)t.setAttribute('datetime',CK);var b=db.querySelector('b.nw'),lab=b&&fmtTeh(CK,b.hasAttribute('data-short'));if(b&&lab)b.textContent=lab});updAgo()}
  }).catch(function(e){if(window.console)console.warn('[fardatatile] poll: '+(e&&e.message||e))}).then(function(){polling=false})}
 if(SIG&&window.fetch){setInterval(function(){if(!D.hidden)poll()},POLL);
  D.addEventListener('visibilitychange',function(){if(!D.hidden&&Date.now()-lastPoll>90000)poll()});
