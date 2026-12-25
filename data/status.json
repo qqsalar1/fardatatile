@@ -1,10 +1,26 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-25T20:38:00+03:30",
+ "checkedAt": "2026-12-25T20:53:00+03:30",
  "forDate": "1405-10-05",
- "sig": "16091684",
+ "sig": "69fbc184",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
+  {
+   "scope": "province",
+   "province": "همدان",
+   "category": "schools",
+   "state": "remote",
+   "detail": "فقط پیش‌دبستانی و دورهٔ ابتدایی سراسر استان، نوبت صبح و بعدازظهر",
+   "reason": "برودت هوا",
+   "sourceType": "news",
+   "outlet": "خبرگزاری میزان",
+   "announcer": "روابط عمومی استانداری همدان",
+   "text": "تمامی مراکز پیش دبستانی و مدارس ابتدایی سراسر استان همدان در نوبت صبح و بعدازظهر، در روز شنبه ۵ دی ماه ۱۴۰۵، به‌صورت غیرحضوری برگزار می‌شوند.",
+   "url": "https://www.mizanonline.ir/fa/news/4936536/",
+   "publishedAt": "Fri 2026-12-25 6:02 PM (UTC+03:30)",
+   "validFrom": "1405-10-05",
+   "validTo": "1405-10-05"
+  },
   {
    "scope": "county",
    "province": "مرکزی",
