@@ -1,10 +1,26 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-25T13:08:00+03:30",
+ "checkedAt": "2026-12-25T13:25:00+03:30",
  "forDate": "1405-10-05",
- "sig": "5ebfafc3",
+ "sig": "06fa0575",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
+  {
+   "scope": "province",
+   "province": "تهران",
+   "category": "schools",
+   "state": "open",
+   "detail": "کلاس‌ها حضوری (۵ و ۶ دی)؛ برنامه صبحگاهی و ورزش در فضای باز ممنوع",
+   "reason": "آلودگی هوا؛ فصل امتحانات",
+   "sourceType": "official",
+   "outlet": "خبرگزاری صدا و سیما",
+   "announcer": "روابط عمومی آموزش و پرورش شهر تهران / کارگروه اضطرار آلودگی هوای استان تهران",
+   "text": "کلاس‌های مدارس شهر تهران، شنبه و یکشنبه ۵ و ۶ دی به حضوری برگزار می‌شود.",
+   "url": "https://www.irib-news.ir/fa/news/6002599/",
+   "publishedAt": "Fri 2026-12-25 1:02 PM (UTC+03:30)",
+   "validFrom": "1405-10-05",
+   "validTo": "1405-10-06"
+  },
   {
    "scope": "county",
    "province": "آذربایجان شرقی",
