@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-25T22:20:00+03:30",
+ "checkedAt": "2026-12-25T22:25:00+03:30",
  "forDate": "1405-10-05",
- "sig": "9e086109",
+ "sig": "05b5cfe9",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -952,6 +952,40 @@
    "text": "تمامی مدارس در تمامی مقاطع تحصیلی در استان مرکزی فردا شنبه به‌صورت مجازی و بر بستر سامانه شاد فعالیت خواهند داشت.",
    "url": "https://www.mehrnews.com/news/7053269/",
    "publishedAt": "Fri 2026-12-25 9:27 PM (UTC+03:30)",
+   "validFrom": "1405-10-05",
+   "validTo": "1405-10-05"
+  },
+  {
+   "scope": "county",
+   "province": "آذربایجان غربی",
+   "county": "ماکو",
+   "category": "schools",
+   "state": "remote",
+   "detail": "کودکستان‌ها، پیش‌دبستانی و دورهٔ ابتدایی (هر دو نوبت)؛ در بستر شاد",
+   "reason": "آلودگی هوا",
+   "sourceType": "official",
+   "outlet": "ایلنا",
+   "announcer": "آموزش و پرورش آذربایجان غربی (اطلاعیه)",
+   "text": "بدلیل بالابودن شاخص های آلایندگی و آلودگی هوا، فردا شنبه ۵ دی‌ماه فعالیت تمامی کودکستان، مراکز پیش دبستانی و مدارس ابتدایی شهرستان های ماکو و شاهین‌دژ در هر دو شیفت صبح و بعدازظهر بصورت غیرحضوری بوده و کلاس‌های درس مدارس ابتدایی در بستر شاد برگزار خواهد شد.",
+   "url": "https://www.ilna.ir/%D8%A8%D8%AE%D8%B4-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D9%87%D8%A7-15/1884074-%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%DB%8C%DB%8C-%D8%AF%D9%88-%D8%B4%D9%87%D8%B1-%D8%A2%D8%B0%D8%B1%D8%A8%D8%A7%DB%8C%D8%AC%D8%A7%D9%86-%D8%BA%D8%B1%D8%A8%DB%8C-%D9%81%D8%B1%D8%AF%D8%A7-%D8%BA%DB%8C%D8%B1-%D8%AD%D8%B6%D9%88%D8%B1%DB%8C-%D8%B4%D8%AF",
+   "publishedAt": "Fri 2026-12-25 9:04 PM (UTC+03:30)",
+   "validFrom": "1405-10-05",
+   "validTo": "1405-10-05"
+  },
+  {
+   "scope": "county",
+   "province": "آذربایجان غربی",
+   "county": "شاهین دژ",
+   "category": "schools",
+   "state": "remote",
+   "detail": "کودکستان‌ها، پیش‌دبستانی و دورهٔ ابتدایی (هر دو نوبت)؛ در بستر شاد",
+   "reason": "آلودگی هوا",
+   "sourceType": "official",
+   "outlet": "ایلنا",
+   "announcer": "آموزش و پرورش آذربایجان غربی (اطلاعیه)",
+   "text": "بدلیل بالابودن شاخص های آلایندگی و آلودگی هوا، فردا شنبه ۵ دی‌ماه فعالیت تمامی کودکستان، مراکز پیش دبستانی و مدارس ابتدایی شهرستان های ماکو و شاهین‌دژ در هر دو شیفت صبح و بعدازظهر بصورت غیرحضوری بوده و کلاس‌های درس مدارس ابتدایی در بستر شاد برگزار خواهد شد.",
+   "url": "https://www.ilna.ir/%D8%A8%D8%AE%D8%B4-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D9%87%D8%A7-15/1884074-%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%DB%8C%DB%8C-%D8%AF%D9%88-%D8%B4%D9%87%D8%B1-%D8%A2%D8%B0%D8%B1%D8%A8%D8%A7%DB%8C%D8%AC%D8%A7%D9%86-%D8%BA%D8%B1%D8%A8%DB%8C-%D9%81%D8%B1%D8%AF%D8%A7-%D8%BA%DB%8C%D8%B1-%D8%AD%D8%B6%D9%88%D8%B1%DB%8C-%D8%B4%D8%AF",
+   "publishedAt": "Fri 2026-12-25 9:04 PM (UTC+03:30)",
    "validFrom": "1405-10-05",
    "validTo": "1405-10-05"
   }
