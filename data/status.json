@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-25T22:25:00+03:30",
+ "checkedAt": "2026-12-25T22:38:00+03:30",
  "forDate": "1405-10-05",
  "sig": "05b5cfe9",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
