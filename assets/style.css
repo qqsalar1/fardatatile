@@ -414,3 +414,5 @@ html.app .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
  .chip{outline:1px solid currentColor}.chip.closed,.chip.remote{outline:0}}
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--mute:#d0d6de;--line:#e9ecf0}}
 @media (forced-colors:active){.results a.act{outline:2px solid Highlight}.chip,.breaking{border:1px solid CanvasText}.chip::before,.stat .val::before{forced-color-adjust:none;background:CanvasText}}
+
+html.app .noapp{display:none!important}
