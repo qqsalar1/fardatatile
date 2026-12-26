@@ -1,10 +1,26 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-26T18:41:00+03:30",
+ "checkedAt": "2026-12-26T19:08:00+03:30",
  "forDate": "1405-10-06",
- "sig": "e74113d9",
+ "sig": "d2456657",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
+  {
+   "category": "schools",
+   "outlet": "اعتمادآنلاین (به نقل از ایسنا)",
+   "sourceType": "official",
+   "announcer": "رئیس کمیته اضطرار آلودگی هوای استان البرز",
+   "url": "https://www.etemadonline.com/%D8%A8%D8%AE%D8%B4-%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%DB%8C-23/805950-%D8%AA%D8%B9%D8%B7%DB%8C%D9%84%DB%8C-%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D8%A7%D9%84%D8%A8%D8%B1%D8%B2-%D8%AF%D8%B1-%D8%A7%DB%8C%D9%86-%D9%85%D9%82%D8%A7%D8%B7%D8%B9-%D8%AA%D8%AD%D8%B5%DB%8C%D9%84%DB%8C-%D9%81%D8%B1%D8%AF%D8%A7-%DB%8C%DA%A9%D8%B4%D9%86%D8%A8%D9%87-%D8%AF%DB%8C-%D9%85%D8%A7%D9%87",
+   "publishedAt": "Sat 2026-12-26 5:35 PM (UTC+03:30)",
+   "validFrom": "1405-10-06",
+   "validTo": "1405-10-06",
+   "reason": "آلودگی هوا",
+   "scope": "province",
+   "province": "البرز",
+   "state": "remote",
+   "detail": "فقط مقطع ابتدایی غیرحضوری (به‌جز طالقان، اشتهارد و بخش آسارا)؛ مهدکودک و پیش‌دبستانی تعطیل",
+   "text": "رئیس کمیته اضطرار آلودگی هوای استان البرز از غیرحضوری شدن مدارس مقطع ابتدایی و تعطیلی مهدکودک‌ها و مراکز پیش‌دبستانی در روز یکشنبه ۶ دی ۱۴۰۵ خبر داد."
+  },
   {
    "category": "schools",
    "outlet": "صفحه سیاست",
