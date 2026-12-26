@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-26T03:36:00+03:30",
+ "checkedAt": "2026-12-26T04:12:00+03:30",
  "forDate": "1405-10-05",
- "sig": "16da6039",
+ "sig": "389493ef",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -771,74 +771,6 @@
    "validTo": "1405-10-30"
   },
   {
-   "scope": "county",
-   "province": "خراسان رضوی",
-   "county": "مشهد",
-   "category": "schools",
-   "state": "remote",
-   "detail": "فقط دورهٔ ابتدایی (و مدارس استثنایی)؛ کودکستان‌ها تعطیل؛ سایر مقاطع حضوری",
-   "reason": "برودت هوا",
-   "sourceType": "official",
-   "outlet": "خبرگزاری صدا و سیما",
-   "announcer": "آموزش و پرورش خراسان رضوی",
-   "text": "فعالیت آموزشی همه مدارس دوره ابتدایی شهرستان مشهد در روز شنبه پنجم دی‌ماه ۱۴۰۵ به‌صورت غیرحضوری است.",
-   "url": "https://www.irib-news.ir/fa/news/6002711/",
-   "publishedAt": "Fri 2026-12-25 2:47 PM (UTC+03:30)",
-   "validFrom": "1405-10-05",
-   "validTo": "1405-10-05"
-  },
-  {
-   "scope": "county",
-   "province": "خراسان رضوی",
-   "county": "قوچان",
-   "category": "schools",
-   "state": "remote",
-   "detail": "فقط دورهٔ ابتدایی (نوبت صبح)",
-   "reason": "برودت هوا",
-   "sourceType": "official",
-   "outlet": "خبرگزاری صدا و سیما",
-   "announcer": "آموزش و پرورش خراسان رضوی",
-   "text": "فعالیت آموزشی همه مدارس دوره ابتدایی شهرستان‌های قوچان، باخرز و گناباد نیز در روز شنبه پنجم دی‌ماه ۱۴۰۵ به‌صورت غیرحضوری برگزار می‌شود.",
-   "url": "https://www.irib-news.ir/fa/news/6002711/",
-   "publishedAt": "Fri 2026-12-25 3:03 PM (UTC+03:30)",
-   "validFrom": "1405-10-05",
-   "validTo": "1405-10-05"
-  },
-  {
-   "scope": "county",
-   "province": "خراسان رضوی",
-   "county": "باخرز",
-   "category": "schools",
-   "state": "remote",
-   "detail": "فقط دورهٔ ابتدایی (نوبت صبح)",
-   "reason": "برودت هوا",
-   "sourceType": "official",
-   "outlet": "خبرگزاری صدا و سیما",
-   "announcer": "آموزش و پرورش خراسان رضوی",
-   "text": "فعالیت آموزشی همه مدارس دوره ابتدایی شهرستان‌های قوچان، باخرز و گناباد نیز در روز شنبه پنجم دی‌ماه ۱۴۰۵ به‌صورت غیرحضوری برگزار می‌شود.",
-   "url": "https://www.irib-news.ir/fa/news/6002711/",
-   "publishedAt": "Fri 2026-12-25 3:03 PM (UTC+03:30)",
-   "validFrom": "1405-10-05",
-   "validTo": "1405-10-05"
-  },
-  {
-   "scope": "county",
-   "province": "خراسان رضوی",
-   "county": "گناباد",
-   "category": "schools",
-   "state": "remote",
-   "detail": "فقط دورهٔ ابتدایی (نوبت صبح)",
-   "reason": "برودت هوا",
-   "sourceType": "official",
-   "outlet": "خبرگزاری صدا و سیما",
-   "announcer": "آموزش و پرورش خراسان رضوی",
-   "text": "فعالیت آموزشی همه مدارس دوره ابتدایی شهرستان‌های قوچان، باخرز و گناباد نیز در روز شنبه پنجم دی‌ماه ۱۴۰۵ به‌صورت غیرحضوری برگزار می‌شود.",
-   "url": "https://www.irib-news.ir/fa/news/6002711/",
-   "publishedAt": "Fri 2026-12-25 3:03 PM (UTC+03:30)",
-   "validFrom": "1405-10-05",
-   "validTo": "1405-10-05"
-  },
-  {
    "scope": "province",
    "province": "البرز",
    "category": "schools",
@@ -1055,6 +987,22 @@
    "state": "remote",
    "detail": "کودکستان، پیش‌دبستانی و ابتدایی، هر دو نوبت؛ ابتدایی در شاد",
    "reason": "آلودگی هوا"
+  },
+  {
+   "scope": "province",
+   "province": "خراسان رضوی",
+   "category": "schools",
+   "state": "open",
+   "detail": "همهٔ مدارس استان (ابتدایی و متوسطه) حضوری؛ اطلاعیه‌های قبلی غیرحضوری شهرستان‌ها (از جمله مشهد) ملغی شد",
+   "reason": "لغو اطلاعیه‌های قبلی غیرحضوری",
+   "sourceType": "official",
+   "outlet": "شهرآرانیوز",
+   "announcer": "روابط عمومی آموزش و پرورش خراسان رضوی",
+   "text": "تمامی مدارس استان خراسان رضوی در همه دوره‌های تحصیلی ابتدایی و متوسطه، روز شنبه پنجم دی‌ماه ۱۴۰۵ به‌صورت حضوری فعالیت خواهند کرد.",
+   "url": "https://shahraranews.ir/fa/news/468970/",
+   "publishedAt": "Sat 2026-12-26 4:10 AM (UTC+03:30)",
+   "validFrom": "1405-10-05",
+   "validTo": "1405-10-05"
   }
  ],
  "upcoming": []
