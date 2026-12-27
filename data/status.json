@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-27T20:40:00+03:30",
+ "checkedAt": "2026-12-27T21:08:00+03:30",
  "forDate": "1405-10-07",
- "sig": "36deb62f",
+ "sig": "a4482a7d",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -517,6 +517,23 @@
    "state": "remote",
    "detail": "آموزش غیرحضوری در همه مقاطع (کودکستان‌ها تعطیل؛ لیلان هم در فهرست است)",
    "text": "بر اساس تصمیمات اتخاذشده در کارگروه اضطرار آلودگی هوا، فعالیت تمامی مدارس در همه مقاطع تحصیلی شهرستان‌های تبریز، آذرشهر، اسکو، مراغه، بناب، عجب‌شیر، ملکان، لیلان، مرند، شبستر و جلفا در روز دوشنبه هفتم دی‌ماه به‌صورت غیرحضوری دنبال می‌شود و آموزش دانش‌آموزان در بستر فضای مجازی انجام خواهد شد."
+  },
+  {
+   "category": "schools",
+   "outlet": "خبرگزاری مهر",
+   "sourceType": "news",
+   "announcer": "دبیرخانه کارگروه شرایط اضطرار آلودگی هوای استان مرکزی",
+   "url": "https://www.mehrnews.com/news/7055480/",
+   "publishedAt": "Sun 2026-12-27 8:23 PM (UTC+03:30)",
+   "validFrom": "1405-10-07",
+   "validTo": "1405-10-07",
+   "reason": "آلودگی هوا",
+   "scope": "county",
+   "province": "مرکزی",
+   "county": "اراک",
+   "state": "remote",
+   "detail": "فقط ابتدایی و پیش‌دبستانی شهر اراک و هفت روستا (رباط‌میل، ضامنجان، چقا، شهرجرد، حاجی‌آباد، گاوخانه، مرزیجران)؛ سایر مقاطع حضوری",
+   "text": "فعالیت مدارس مقطع ابتدایی و پیش‌دبستانی شهر اراک و روستاهای رباط‌میل، ضامنجان، چقا، شهرجرد، حاجی‌آباد، گاوخانه و مرزیجران فردا دوشنبه به‌صورت مجازی و از طریق بستر سامانه شاد دنبال می‌شود."
   }
  ],
  "upcoming": []
