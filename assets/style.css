@@ -290,6 +290,7 @@ table.list th[scope="row"]{font-weight:700;font-size:16px;white-space:nowrap}
 .stat .val{font-size:22px;font-weight:800;margin:2px 0 6px}
 .stat.closed{border-top:5px solid var(--closed)}.stat.remote{border-top:5px solid var(--remote)}
 .stat.open{border-top:5px solid var(--open)}.stat.open .val{color:var(--open)}
+.stat.mixed{border-top:5px solid var(--brand)}.stat.mixed .val{color:var(--brand)}
 .stat.none{border-top:5px solid var(--line)}.stat.none .val{color:var(--none);font-size:18px}
 .stat.unknown{border-top:5px solid var(--amber)}.stat.unknown .val{color:var(--amber);font-size:18px}
 .stat.closed .val,.stat.remote .val{display:inline-block;border-radius:12px;padding:0 14px;margin:6px 0 8px;line-height:1.7}

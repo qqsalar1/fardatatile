@@ -134,7 +134,7 @@ function sameSrc(cells){if(!cells||!cells.length)return null;var k=cells[0][2],u
 function rowsHtml(st,cells){var one=sameSrc(cells);return (cells||[]).map(function(c,i){var s=srcOf(st,c[2]);
  return '<div class="qrow"><span class="qcat">'+esc(st.cats[i])+'</span><span class="chip '+esc(c[0])+'">'+esc(word(st,c[0],i))+'</span>'+(c[1]?'<small>'+esc(c[1])+'</small>':'')+(one?'':srcA(s,c[0]==='unknown'))+'</div>'}).join('')+
  (one?'<p class="ans-src">'+srcA(srcOf(st,one.k),one.old,'srci')+'</p>':'')}
-var SC={c:'closed',r:'remote',o:'open',n:'none',u:'unknown'};
+var SC={c:'closed',r:'remote',o:'open',n:'none',u:'unknown',m:'mixed'};
 function relW(g){var x=dayDiff(g,tehranToday());return x===0?'امروز':x===1?'فردا':x===2?'پس‌فردا':''}
 function stripHtml(st,code){if(!st.dy||!code||code.length<9)return '';var today=tehranToday(),cols='';
  st.dy.g.forEach(function(g,d){if(g<today)return;var w=relW(g);cols+='<div class="dcol"><div class="dh">'+esc(w||'')+'<small>'+esc(st.dy.lab[d])+'</small></div>'+
