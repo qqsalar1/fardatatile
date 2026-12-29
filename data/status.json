@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-29T10:05:00+03:30",
+ "checkedAt": "2026-12-29T10:36:00+03:30",
  "forDate": "1405-10-08",
- "sig": "0fdaff8a",
+ "sig": "380d17c2",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -433,5 +433,22 @@
    "validTo": "1405-10-08"
   }
  ],
- "upcoming": []
+ "upcoming": [
+  {
+   "scope": "province",
+   "province": "فارس",
+   "category": "schools",
+   "state": "remote",
+   "detail": "همه‌ی مدارس استان چهارشنبه ۹ دی غیرحضوری؛ فقط آزمون‌های متوسطه اول و دوم حضوری برگزار می‌شود",
+   "reason": "برودت هوا و رعایت الگوی مصرف",
+   "sourceType": "official",
+   "outlet": "خبرگزاری صداوسیما",
+   "announcer": "معاون استاندار فارس (علیرضا انصاری)",
+   "text": "فعالیت تمامی مدارس سراسر استان فارس نیز در روز چهارشنبه ۹ دیماه ۱۴۰۵ به صورت غیرحضوری خواهد بود و صرفا در این روز آزمون های دانش آموزان دوره متوسطه اول و دوم به صورت حضوری برگزار خواهد شد.",
+   "url": "https://www.irib-news.ir/fa/news/6005924/",
+   "publishedAt": "Tue 2026-12-29 9:43 AM (UTC+03:30)",
+   "validFrom": "1405-10-09",
+   "validTo": "1405-10-09"
+  }
+ ]
 }
