@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-30T05:38:00+03:30",
+ "checkedAt": "2026-12-30T06:10:00+03:30",
  "forDate": "1405-10-09",
- "sig": "d80caa47",
+ "sig": "ebddd021",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -260,6 +260,23 @@
    "publishedAt": "Sun 2026-12-27 10:39 AM (UTC+03:30)",
    "validFrom": "1405-10-07",
    "validTo": "1405-10-30"
+  },
+  {
+   "scope": "county",
+   "province": "سمنان",
+   "county": "سمنان",
+   "category": "schools",
+   "state": "remote",
+   "detail": "فقط مدارس ابتدایی و کودکستان‌ها (پیش‌دبستانی ۲) در بستر شاد؛ آزمون‌های متوسطه اول و دوم حضوری",
+   "reason": "آلودگی هوا",
+   "sourceType": "official",
+   "outlet": "برترین‌ها (به نقل از خبرگزاری صداوسیما)",
+   "announcer": "کارگروه هماهنگی شرایط اضطرار آلودگی هوای استان سمنان",
+   "text": "فعالیت مدارس دوره ابتدایی و کودکستان‌ها (پیش‌دبستانی ۲) شهرستان سمنان در روز چهارشنبه ۹ دی‌ماه ۱۴۰۵ غیرحضوری خواهد بود.",
+   "url": "https://www.bartarinha.ir/fa/tiny/news-1639951",
+   "publishedAt": "Wed 2026-12-30 12:00 AM (UTC+03:30)",
+   "validFrom": "1405-10-09",
+   "validTo": "1405-10-09"
   },
   {
    "scope": "county",
