@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-30T11:06:00+03:30",
+ "checkedAt": "2026-12-30T11:36:00+03:30",
  "forDate": "1405-10-09",
- "sig": "7445cc23",
+ "sig": "66f25884",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -581,6 +581,23 @@
    "text": "با تصمیم فرمانداری شهرستان کارون، فعالیت مدارس این شهرستان در نوبت صبح امروز چهارشنبه ۹ دی‌ماه به‌صورت غیرحضوری برگزار می‌شود.",
    "url": "https://khouznews.ir/fa/news/342718/%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D9%86%D9%88%D8%A8%D8%AA-%D8%B5%D8%A8%D8%AD-%DA%A9%D8%A7%D8%B1%D9%88%D9%86-%D8%BA%DB%8C%D8%B1%D8%AD%D8%B6%D9%88%D8%B1%DB%8C-%D8%B4%D8%AF",
    "publishedAt": "Wed 2026-12-30 9:05 AM (UTC+03:30)",
+   "validFrom": "1405-10-09",
+   "validTo": "1405-10-09"
+  },
+  {
+   "scope": "county",
+   "province": "خوزستان",
+   "county": "کارون",
+   "category": "schools",
+   "state": "remote",
+   "detail": "مدارس نوبت صبح و بعدازظهر چهارشنبه ۹ دی غیرحضوری (در بستر شاد)",
+   "reason": "بارش باران",
+   "sourceType": "official",
+   "outlet": "خبرگزاری مهر",
+   "announcer": "فرمانداری و ستاد مدیریت بحران شهرستان کارون",
+   "text": "فعالیت آموزشی تمامی مدارس در مقاطع مختلف تحصیلی طی نوبت بعدازظهر امروز چهارشنبه به‌صورت غیرحضوری برگزار خواهد شد.",
+   "url": "https://www.mehrnews.com/news/7058448/%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D9%86%D9%88%D8%A8%D8%AA-%D8%B9%D8%B5%D8%B1-%D8%B4%D9%87%D8%B1%D8%B3%D8%AA%D8%A7%D9%86-%DA%A9%D8%A7%D8%B1%D9%88%D9%86-%D8%BA%DB%8C%D8%B1%D8%AD%D8%B6%D9%88%D8%B1%DB%8C-%D8%B4%D8%AF",
+   "publishedAt": "Wed 2026-12-30 11:12 AM (UTC+03:30)",
    "validFrom": "1405-10-09",
    "validTo": "1405-10-09"
   }
