@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-30T08:38:00+03:30",
+ "checkedAt": "2026-12-30T09:08:00+03:30",
  "forDate": "1405-10-09",
- "sig": "ebddd021",
+ "sig": "7445cc23",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -564,6 +564,23 @@
    "text": "مدارس ابتدایی فیروزکوه به‌دلیل برودت هوا، چهارشنبه مجازی است.",
    "url": "https://www.jamaran.news/%D8%A8%D8%AE%D8%B4-%D8%A8%D8%A7%D8%B2%D9%86%D8%B4%D8%B1-59/1743746-%D8%AA%D8%B9%D8%B7%DB%8C%D9%84%DB%8C-%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF-%D8%AF%DB%8C",
    "publishedAt": "Tue 2026-12-29 11:20 PM (UTC+03:30)",
+   "validFrom": "1405-10-09",
+   "validTo": "1405-10-09"
+  },
+  {
+   "scope": "county",
+   "province": "خوزستان",
+   "county": "کارون",
+   "category": "schools",
+   "state": "remote",
+   "detail": "مدارس نوبت صبح چهارشنبه ۹ دی غیرحضوری",
+   "reason": "",
+   "sourceType": "official",
+   "outlet": "خوز نیوز",
+   "announcer": "فرمانداری شهرستان کارون",
+   "text": "با تصمیم فرمانداری شهرستان کارون، فعالیت مدارس این شهرستان در نوبت صبح امروز چهارشنبه ۹ دی‌ماه به‌صورت غیرحضوری برگزار می‌شود.",
+   "url": "https://khouznews.ir/fa/news/342718/%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D9%86%D9%88%D8%A8%D8%AA-%D8%B5%D8%A8%D8%AD-%DA%A9%D8%A7%D8%B1%D9%88%D9%86-%D8%BA%DB%8C%D8%B1%D8%AD%D8%B6%D9%88%D8%B1%DB%8C-%D8%B4%D8%AF",
+   "publishedAt": "Wed 2026-12-30 9:05 AM (UTC+03:30)",
    "validFrom": "1405-10-09",
    "validTo": "1405-10-09"
   }
