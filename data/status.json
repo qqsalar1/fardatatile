@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2026-12-31T23:37:00+03:30",
+ "checkedAt": "2027-01-01T00:06:00+03:30",
  "forDate": "1405-10-11",
- "sig": "781922df",
+ "sig": "cdc682ea",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -230,5 +230,40 @@
    "validTo": "1405-10-30"
   }
  ],
- "upcoming": []
+ "upcoming": [
+  {
+   "scope": "county",
+   "province": "کرمان",
+   "county": "کرمان",
+   "category": "offices",
+   "state": "closed",
+   "detail": "فقط شهر کرمان؛ یکشنبه ۱۳ دی. شنبه ۱۲ دی: موافقت با مرخصی کارکنان برای حضور در مراسم",
+   "reason": "مراسم هفتمین سالگرد شهادت سپهبد سلیمانی",
+   "sourceType": "official",
+   "outlet": "خبرگزاری مهر",
+   "announcer": "روابط عمومی استانداری کرمان",
+   "text": "تمامی ادارات و مراکز آموزشی شهر کرمان روز یکشنبه ۱۳ دی‌ماه تعطیل خواهند بود.",
+   "url": "https://www.mehrnews.com/news/7060106/",
+   "publishedAt": "Thu 2026-12-31 11:13 PM (UTC+03:30)",
+   "validFrom": "1405-10-13",
+   "validTo": "1405-10-13"
+  },
+  {
+   "scope": "county",
+   "province": "کرمان",
+   "county": "کرمان",
+   "category": "schools",
+   "state": "closed",
+   "detail": "فقط شهر کرمان؛ شنبه ۱۲ دی فقط مقطع ابتدایی، یکشنبه ۱۳ دی همهٔ مراکز آموزشی",
+   "reason": "مراسم هفتمین سالگرد شهادت سپهبد سلیمانی",
+   "sourceType": "official",
+   "outlet": "خبرگزاری مهر",
+   "announcer": "روابط عمومی استانداری کرمان",
+   "text": "فعالیت مدارس مقطع ابتدایی شهر کرمان در روز شنبه ۱۲ دی‌ماه تعطیل خواهد بود.",
+   "url": "https://www.mehrnews.com/news/7060106/",
+   "publishedAt": "Thu 2026-12-31 11:13 PM (UTC+03:30)",
+   "validFrom": "1405-10-12",
+   "validTo": "1405-10-13"
+  }
+ ]
 }
