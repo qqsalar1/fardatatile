@@ -1,10 +1,26 @@
 {
  "schema": 2,
- "checkedAt": "2027-01-02T16:06:00+03:30",
+ "checkedAt": "2027-01-02T16:50:00+03:30",
  "forDate": "1405-10-13",
- "sig": "4576b361",
+ "sig": "ce999245",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
+  {
+   "scope": "province",
+   "province": "یزد",
+   "state": "remote",
+   "reason": "شرایط جوی / حفظ آرامش دانش‌آموزان",
+   "sourceType": "news",
+   "outlet": "اعتمادآنلاین (به نقل از ایسنا)",
+   "announcer": "معاون استاندار یزد",
+   "url": "https://www.etemadonline.com/بخش-اجتماعی-23/806951-مدارس-یزد-در-روزهای-۱۳-و-۱۴-دی-ماه-۱۴۰۵-تعطیل-شد",
+   "publishedAt": "Sat 2027-01-02 3:20 PM (UTC+03:30)",
+   "validFrom": "1405-10-13",
+   "validTo": "1405-10-14",
+   "category": "schools",
+   "detail": "یکشنبه و دوشنبه ۱۳ و ۱۴ دی؛ مدارس در تمام مقاطع غیرحضوری",
+   "text": "آموزش مدارس استان یزد در تمام مقاطع روزهای یکشنبه و دوشنبه، ۱۳ و ۱۴ دی‌ماه ۱۴۰۵، به‌صورت غیرحضوری برگزار می‌شود."
+  },
   {
    "scope": "province",
    "province": "آذربایجان شرقی",
