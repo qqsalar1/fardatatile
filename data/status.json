@@ -1,8 +1,8 @@
 {
  "schema": 2,
- "checkedAt": "2027-01-02T14:17:00+03:30",
+ "checkedAt": "2027-01-02T14:38:00+03:30",
  "forDate": "1405-10-13",
- "sig": "8eeba638",
+ "sig": "f45ae57d",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
   {
@@ -68,6 +68,22 @@
    "publishedAt": "Sat 2027-01-02 7:07 AM (UTC+03:30)",
    "validFrom": "1405-10-12",
    "validTo": "1405-10-13"
+  },
+  {
+   "scope": "province",
+   "province": "خراسان جنوبی",
+   "state": "remote",
+   "reason": "شرایط جوی",
+   "sourceType": "news",
+   "outlet": "روزنامه شرق",
+   "announcer": "آموزش و پرورش خراسان جنوبی",
+   "url": "https://www.sharghdaily.com/%D8%A8%D8%AE%D8%B4-%D8%AC%D8%A7%D9%85%D8%B9%D9%87-220/1153938-%D9%85%D8%AF%D8%A7%D8%B1%D8%B3-%D8%AE%D8%B1%D8%A7%D8%B3%D8%A7%D9%86-%D8%AC%D9%86%D9%88%D8%A8%DB%8C-%D9%81%D8%B1%D8%AF%D8%A7-%DB%8C%DA%A9%D8%B4%D9%86%D8%A8%D9%87-13-%D8%AF%DB%8C-1405-%D8%AA%D8%B9%D8%B7%DB%8C%D9%84-%D8%B4%D8%AF",
+   "publishedAt": "Sat 2027-01-02 2:15 PM (UTC+03:30)",
+   "validFrom": "1405-10-13",
+   "validTo": "1405-10-13",
+   "category": "schools",
+   "detail": "استان خراسان جنوبی؛ همهٔ مدارس و پیش‌دبستانی‌ها یکشنبه ۱۳ دی غیرحضوری؛ امتحانات متوسطه لغو",
+   "text": "فعالیت تمامی مدارس و مراکز پیش‌دبستانی این استان در پی برودت هوا و بارش برف و باران، فردا (یکشنبه ۱۳ دی‌ماه) به صورت غیرحضوری خواهد بود."
   },
   {
    "scope": "province",
