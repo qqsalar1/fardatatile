@@ -1,10 +1,26 @@
 {
  "schema": 2,
- "checkedAt": "2027-01-02T16:50:00+03:30",
+ "checkedAt": "2027-01-02T17:08:00+03:30",
  "forDate": "1405-10-13",
- "sig": "ce999245",
+ "sig": "e6dcac41",
  "precedence": "county > province-level; among province-level (province, provinces, national) the newest publishedAt wins; same time: province > provinces > national; a university entry (scope university) applies only to that university and overrides the national/province universities entry for it",
  "entries": [
+  {
+   "scope": "province",
+   "province": "گلستان",
+   "state": "remote",
+   "reason": "حفظ آرامش اجتماعی / شرایط کشور",
+   "sourceType": "official",
+   "outlet": "روزنامه شرق (به نقل از روابط عمومی استانداری گلستان)",
+   "announcer": "استانداری گلستان",
+   "url": "https://www.sharghdaily.com/بخش-جامعه-220/1153987-مدارس-ابتدایی-گلستان-یکشنبه-۱۳-دی-۱۴۰۵-تا-پایان-هفته-تعطیل-شد",
+   "publishedAt": "Sat 2027-01-02 4:40 PM (UTC+03:30)",
+   "validFrom": "1405-10-13",
+   "validTo": "1405-10-13",
+   "category": "schools",
+   "detail": "فقط مدارس ابتدایی، از یکشنبه ۱۳ دی تا پایان هفته، در بستر شاد؛ آزمون‌های داخلی متوسطه دوشنبه و سه‌شنبه لغو",
+   "text": "از فردا ۱۳ دی‌ماه تا پایان هفته مدارس ابتدایی استان به صورت غیر حضوری و در بستر شاد برگزار خواهد شد."
+  },
   {
    "scope": "province",
    "province": "یزد",
